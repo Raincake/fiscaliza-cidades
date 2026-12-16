@@ -113,7 +113,7 @@ for (const { cidade: c } of indice) {
       const dc = d.dupla_conferencia;
       if (!dc || dc.difere?.length || dc.em < d.coletado_em || d.fichas.some((f) => ![...dc.ok, ...dc.manual].includes(f.id))) falha('8. Dupla conferência nas fontes', `${onde}: rode python3 skill/ferramentas/conferir_fontes.py ${c}`);
       const k = d.conferencia, ids = new Set(d.fichas.map((f) => f.id)), usadas = new Set([d.destaque?.ficha, ...(d.fatos || []).flatMap((f) => f.fichas || [])].filter(Boolean));
-      if (!k || k.resultado !== 'ok' || !k.por || !(k.fichas || []).every((x) => ids.has(x))) falha('7. Conferência independente', `${onde}: está "pronto" sem a conferência de uma IA que não coletou os dados (temas.md, passo 5)`);
+      if (!k || k.resultado !== 'ok' || !k.por || !(k.fichas || []).every((x) => ids.has(x))) falha('7. Conferência independente', `${onde}: está "pronto" sem a conferência de uma IA que não coletou os dados (temas.md, passo 6)`);
       else { const f = [...usadas].filter((x) => !k.fichas.includes(x)); if (f.length) falha('7. Conferência independente', `${onde}: a amostra não incluiu ${f.join(', ')}`); if (k.em < d.coletado_em) falha('7. Conferência independente', `${onde}: a coleta é mais nova que a conferência`); }
     }
   }

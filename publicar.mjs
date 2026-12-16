@@ -7,7 +7,7 @@
 // Uso:  node publicar.mjs [cidade-principal] [--url https://endereco-publico/]
 // Antes de gerar, roda as travas (skill/ferramentas/conferir.mjs). Se uma falhar, site/ fica como estava.
 // Não edite site/ à mão: a pasta é refeita a cada vez.
-import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, rmSync, renameSync, cpSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
@@ -19,7 +19,8 @@ const args = process.argv.slice(2);
 const pedida = (args.find((a) => !a.startsWith('--') && !/^https?:/.test(a)) || '').toLowerCase();
 const iUrl = args.indexOf('--url');
 const urlBase = iUrl >= 0 ? args[iUrl + 1].replace(/\/?$/, '/') : null;
-const saida = join(raiz, 'site');
+const pronta = join(raiz, 'site');
+const saida = join(raiz, '_site-novo'); // só troca site/ no fim: se algo falhar no meio, a pasta que já existe continua inteira
 const lerJSON = (p) => JSON.parse(readFileSync(p, 'utf8'));
 
 // Cidades: as do índice que têm pasta com config.json. A principal vai para a raiz.
@@ -123,7 +124,7 @@ for (const c of cidades) {
   if (c.url_publica) dados.config.url_publica = c.url_publica;
   if (existsSync(join(pastaCidade, 'videos', 'videos.json'))) {
     dados['videos/videos'] = lerJSON(join(pastaCidade, 'videos', 'videos.json'));
-    for (const v of dados['videos/videos'].videos || []) {
+    for (const v of dados['videos/videos']?.videos || []) {
       if (!existsSync(join(pastaCidade, 'videos', v.arquivo))) continue;
       mkdirSync(join(destino, 'cidades', c.cidade, 'videos'), { recursive: true });
       cpSync(join(pastaCidade, 'videos', v.arquivo), join(destino, 'cidades', c.cidade, 'videos', v.arquivo));
@@ -183,4 +184,6 @@ writeFileSync(join(saida, 'PUBLICACAO.txt'), [
   ...resumo,
   `Arquivos: ${tudo.length + 1}. Google Analytics só fora do localhost, sem cookies.`,
 ].join('\n') + '\n');
+rmSync(pronta, { recursive: true, force: true });
+renameSync(saida, pronta);
 console.log(`site/ pronta: ${tudo.length + 1} arquivos · páginas ${paginas.join(', ')}`);
