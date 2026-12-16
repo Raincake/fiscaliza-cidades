@@ -29,6 +29,12 @@ Abra `cidades/indice.json`.
 | Calcular o custo do lixo e o custo evitável | `subskills/calculadora.md` |
 | Conferir se os dados estão atualizados (no fim de toda análise e **sempre antes de divulgar**) | `subskills/atualizar-dados.md` |
 
+## Antes de mostrar, enviar ou publicar
+Rode `node skill/ferramentas/conferir.mjs`. Ele termina com erro se uma tela afirmar algo sem dado, citar pedido que não existe, mostrar trecho de fonte que não bate com o valor, misturar bases ou prender o código a uma cidade. Nada é enviado nem publicado com erro.
+
+## Uma base só
+Todo ajuste que serve para qualquer cidade entra no sistema e na skill na mesma tarefa. O que é de uma cidade fica só em `cidades/<cidade>/`.
+
 ## Saída
 - Cada dado do tema limpeza vira uma ficha em `cidades/<cidade>/dados.json`; os outros temas ficam em `cidades/<cidade>/temas/<tema>.json`. O formato da ficha está em `docs/VERIFICACAO.md` §1.
 - Toda ausência de documento vira um item em `falhas-documentais.json` ou uma pergunta no arquivo do tema.

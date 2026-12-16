@@ -1,8 +1,8 @@
 // secoes-novas.js — Mapas (alagamentos), Compartilhar, Comparar cidades (em breve) e Faça na sua cidade.
 import { el, link, data, copiar } from './util.js';
-import { tagPedido } from './tags.js';
+import { tagPedido, temPedido } from './tags.js';
 import { tabelaAlt, barras } from './graficos.js';
-import { hero } from './hero.js';
+import { hero, semDados } from './hero.js';
 import { partes } from './temas.js';
 import * as C from './calculo.js';
 import { selo } from './selo.js';
@@ -25,7 +25,7 @@ function carregarLeaflet() {
 
 export function mapa(ctx) {
   const m = ctx.mapa;
-  if (!m) return el('div', {}, cabeca('t-mapa', 'Mapas / alagamentos', 'Mapa ainda não gerado.', 'Rode node app/js/gerar-mapa.mjs <cidade> para montar o mapa a partir das cópias das fontes.'));
+  if (!m) return el('div', {}, cabeca('t-mapa', 'Mapas / alagamentos', 'O mapa desta cidade ainda não foi montado.', 'Ele mostra drenagem e chuva com dado aberto, quando o tema é pesquisado.'));
   const { drenagem, pluviometros, ocorrencias, lixo_por_local: lixo, risco_oficial: risco } = m.camadas;
   const comCoord = pluviometros.itens.filter((p) => p.lat);
   const caixa = el('div', { class: 'mapa', role: 'region', 'aria-label': `Mapa de ${ctx.config.nome_exibicao} com ${drenagem.itens.length} pontos de drenagem e ${comCoord.length} pluviômetro com localização. A tabela abaixo traz os mesmos dados em texto.` });
@@ -58,6 +58,7 @@ export function mapa(ctx) {
   async function iniciar() {
     if (!caixa.clientWidth) { setTimeout(iniciar, 120); return; }
     if (mapaL) { enquadrar(); return; }
+    if (!pontosMapa().length) { caixa.replaceChildren(el('p', { class: 'suave', style: 'padding:16px' }, 'Nenhum ponto de drenagem ou de chuva foi coletado ainda para esta cidade.')); return; }
     try {
       const L = await carregarLeaflet();
       mapaL = L.map(caixa, { scrollWheelZoom: false, attributionControl: true });
@@ -79,14 +80,14 @@ export function mapa(ctx) {
   };
   const vazia = (c) => el('li', { class: 'cartao cartao--ambar' },
     el('div', { style: 'display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center' }, el('strong', { style: 'font-weight:500' }, c.titulo), el('span', { class: 'tarja' }, el('span', {}, 'Camada vazia'))),
-    el('p', { class: 'suave', style: 'font-size:14px' }, c.falta, ' Para preencher: ', tagPedido(c.pedido)));
+    el('p', { class: 'suave', style: 'font-size:14px' }, c.falta, temPedido(ctx, c.pedido) ? [' Para preencher: ', tagPedido(c.pedido)] : null));
 
   return el('div', {},
-    cabeca('t-mapa', 'Mapas / alagamentos', 'Onde a chuva cai. Por onde a água deveria sair.', 'O mapa junta o que existe em dados abertos. O que a prefeitura não publica aparece como camada vazia, com o pedido que resolve.'),
+    cabeca('t-mapa', 'Mapas / alagamentos', 'Onde a chuva cai. Por onde a água deveria sair.', 'O mapa junta o que existe em dados abertos. O que ainda não tem documento aparece como camada vazia.'),
     el('div', { class: 'grade grade--3', style: 'margin-bottom:16px' },
       el('div', { class: 'cartao' }, el('p', { class: 'tema' }, 'Drenagem mapeada'), el('p', { class: 'numero numero--grande' }, String(drenagem.itens.length)), el('p', { class: 'suave' }, 'trechos no OpenStreetMap, feito por voluntários')),
       el('div', { class: 'cartao' }, el('p', { class: 'tema' }, 'Pluviômetros'), el('p', { class: 'numero numero--grande' }, String(pluviometros.itens.length)), el('p', { class: 'suave' }, 'estações do CEMADEN na cidade')),
-      el('div', { class: 'cartao cartao--ambar' }, el('p', { class: 'tema' }, 'Alagamentos publicados'), el('p', { class: 'numero numero--grande numero--ambar' }, '0'), el('p', { class: 'suave' }, 'pontos ou ocorrências em dado aberto'))),
+      el('div', { class: 'cartao cartao--ambar' }, el('p', { class: 'tema' }, 'Alagamentos no mapa'), el('p', { class: 'numero numero--grande numero--ambar' }, '0'), el('p', { class: 'suave' }, 'pontos ou ocorrências com documento'))),
     el('div', { class: 'filtros', role: 'group', 'aria-label': 'Camadas do mapa' },
       chave('drenagem', 'Drenagem', drenagem.itens.length, '--texto-2'),
       chave('pluviometros', 'Chuva (pluviômetro com localização)', comCoord.length, '--n2')),
@@ -102,6 +103,7 @@ export function mapa(ctx) {
 // ---------------- Compartilhar ----------------
 export function compartilhar(ctx) {
   const lista = P.itens(ctx);
+  if (!lista.length) return semDados('t-compartilhar', 'Compartilhar', 'As imagens nascem dos números e fatos desta cidade. Elas aparecem aqui quando houver dados com fonte.');
   let item = lista[0], formato = 'quadrado';
   const cv = el('canvas', { class: 'partilha__imagem', role: 'img', 'aria-label': 'Prévia da imagem' });
   const titulo = el('p', { class: 'suave', style: 'font-size:14px;margin:0' });
@@ -141,19 +143,19 @@ const brl = (v) => (v === null || v === undefined ? null : v >= 1e6 ? `R$ ${(v /
 export function comparar(ctx) {
   const cmp = ctx.comparacao;
   const nome = ctx.config.nome_exibicao;
-  if (!cmp) return el('div', {}, cabeca('t-comparar', 'Comparar cidades / em breve', `${nome} ao lado das vizinhas.`, 'A comparação é feita no fim, depois que a cidade principal estiver completa.'));
+  if (!cmp) return el('div', {}, cabeca('t-comparar', 'Comparar cidades', 'Ainda sem cidade para comparar.', `Esta página pode comparar ${nome} com até 2 vizinhas. Elas aparecem aqui quando forem escolhidas e os dados delas, coletados.`));
   const cidades = cmp.cidades;
+  // Título de cada coluna da tabela: fica preso no topo durante a rolagem.
   const coluna = (c, i) => el('div', { class: 'cmp__cidade', style: `--cid:var(--cid-${i + 1})` },
-    el('i', { class: 'cmp__cor', 'aria-hidden': 'true' }),
-    el('div', {}, el('p', { class: 'cmp__nome' }, c.nome, i === 0 ? el('span', { class: 'pilula', style: 'margin-left:8px' }, 'principal') : null),
-      el('p', { class: 'suave', style: 'margin:0;font-size:13px' }, `${c.populacao.toLocaleString('pt-BR')} habitantes`)));
+    el('p', { class: 'cmp__nome' }, c.nome, i === 0 ? el('span', { class: 'pilula' }, 'principal') : null),
+    el('p', { class: 'cmp__hab' }, `${c.populacao.toLocaleString('pt-BR')} `, el('span', { class: 'cmp__hab-longo' }, 'habitantes'), el('abbr', { title: 'habitantes' }, 'hab.')));
   // Linhas: valores pagos e contas por habitante, cada célula com barra proporcional ao maior da linha.
   const linhas = [
     ...cmp.indicadores.map((ind) => ({ rotulo: ind.rotulo, vals: cidades.map((c) => c.valores[ind.id].valor), fmt: brl })),
     { rotulo: 'Despesa total por habitante', vals: cidades.map((c) => c.derivados.total_por_habitante), fmt: (v) => (v == null ? null : `R$ ${v.toLocaleString('pt-BR')}`) },
     { rotulo: 'Serviços urbanos por habitante', vals: cidades.map((c) => c.derivados.servicos_urbanos_por_habitante), fmt: (v) => (v == null ? null : `R$ ${v.toLocaleString('pt-BR')}`) },
-    { rotulo: 'Comunicação social para cada R$ 1 da Defesa Civil', vals: cidades.map((c) => c.derivados.comunicacao_por_defesa_civil), fmt: (v) => (v == null ? null : `${v}×`), nota: 'Só dá para calcular quando as duas contas aparecem.' },
-  ];
+    cidades.some((c) => c.derivados.comunicacao_por_defesa_civil != null) && { rotulo: 'Comunicação social para cada R$ 1 da Defesa Civil', vals: cidades.map((c) => c.derivados.comunicacao_por_defesa_civil), fmt: (v) => (v == null ? null : `${v}×`), nota: 'Só dá para calcular quando as duas contas aparecem.' },
+  ].filter(Boolean);
   const base = cidades[0].nome;
   const inds = cmp.indicadores.filter((i) => cidades.some((c) => c.valores[i.id].valor != null));
   let qual = inds[0].id;
@@ -195,33 +197,32 @@ export function comparar(ctx) {
       const p = pct(l.vals[j + 1], l.vals[0]);
       return el('li', {},
         el('span', {}, l.rotulo),
-        el('strong', { class: p == null || p === 100 ? '' : p > 100 ? 'cmp__dif--acima' : 'cmp__dif--abaixo' }, p == null ? '—' : p === 100 ? '100%' : `${p > 100 ? '▲' : '▼'} ${p.toLocaleString('pt-BR')}%`),
+        el('strong', { class: p == null || p === 100 ? '' : p > 100 ? 'cmp__dif--acima' : 'cmp__dif--abaixo' }, p == null ? '—' : p === 100 ? 'igual' : `${p > 100 ? '▲' : '▼'} ${Math.abs(p - 100).toLocaleString('pt-BR')}% ${p > 100 ? 'acima' : 'abaixo'}`),
         el('i', { class: 'cmp__escala', 'aria-hidden': 'true' }, el('b', { class: p > 100 ? 'acima' : 'abaixo', style: `width:${p == null ? 0 : Math.min(100, p / 2).toFixed(1)}%` })));
     })),
-    el('p', { class: 'suave', style: 'font-size:12px;margin:0' }, `A linha no meio marca 100% (igual a ${base}). A barra vai até 200%.`))));
+    el('p', { class: 'suave', style: 'font-size:12px;margin:0' }, `A linha no meio marca o mesmo valor de ${base}. Barra cheia: o dobro ou mais.`))));
 
   return el('div', {},
     topo,
-    cabeca('t-comparar-tudo', 'Para quem quer ir mais fundo', `${nome} ao lado de ${cidades.slice(1).map((c) => c.nome).join(' e ')}.`, `Os mesmos números, da mesma fonte e do mesmo ano (${cmp.ano}), para as três cidades. A comparação ajuda a fazer perguntas; não prova nada sozinha.`),
-    el('div', { class: 'cmp__cabeca', id: 'detalhe-comparar' },
-      el('div', { class: 'cmp__cidades' }, cidades.map(coluna)),
-      el('div', { class: 'cmp__mais' },
-        el('a', { class: 'botao botao--pequeno', href: '#replicar' }, '+ Comparar mais cidades'),
-        el('p', { class: 'suave' }, 'Cada cidade a mais é coletada do zero pela IA e consome mais uso dela. Por isso o limite é de 2 vizinhas, escolhidas no fim do processo.'))),
+    cabeca('t-comparar-tudo', 'Para quem quer ir mais fundo', `${nome} ao lado de ${cidades.slice(1).map((c) => c.nome).join(' e ')}.`, `Os mesmos números, da mesma fonte e do mesmo ano (${cmp.ano}), para ${cidades.length === 2 ? 'as duas' : 'as três'} cidades. A comparação ajuda a fazer perguntas; não prova nada sozinha.`),
+    el('div', { class: 'cmp__mais', id: 'detalhe-comparar' },
+      el('div', {}, el('h3', {}, cidades.length < 3 ? 'Quer ver outra cidade aqui?' : 'Quer comparar a sua cidade?'),
+        el('p', { class: 'suave' }, cidades.length < 3 ? 'Dá para comparar com até 2 vizinhas. Peça à IA que monta esta página.' : 'Esta página já compara o máximo, que são 3 cidades. Com a ajuda da sua IA, monte a da sua e escolha até 2 vizinhas.')),
+      el('a', { class: 'botao botao--primario', href: '#replicar' }, cidades.length < 3 ? '+ Comparar mais cidades' : '+ Comparar outras cidades')),
     el('div', { class: 'linha-fonte', style: 'margin:4px 0 16px' }, selo(4, null, { compacto: true, estilo: 'segmentos', fonte: { titulo: cidades[0].fonte.titulo.replace(/ · [^·]+$/, ''), url: cidades[0].fonte.url } }), 'Fontes: ', cidades.flatMap((c, i) => [i ? ' · ' : '', link(c.fonte.url, c.nome + ' ↗')])),
     el('p', { class: 'cmp__legenda' }, el('span', { class: 'cmp__dif--acima' }, '▲ vermelho: gasta mais que ', base), el('span', { class: 'cmp__dif--abaixo' }, '▼ verde: gasta menos que ', base), el('span', { class: 'suave' }, 'A cor mostra o tamanho, não se é bom ou ruim.')),
-    el('ul', { class: 'cmp' },
-      el('li', { class: 'cmp__linha cmp__linha--nomes', 'aria-hidden': 'true' }, el('div', { class: 'cmp__celulas' }, cidades.map((c, i) => el('div', { class: 'cmp__celula', style: `--cid:var(--cid-${i + 1})` }, el('strong', {}, c.nome))))),
-      linhas.map(linha)),
-    el('h3', { class: 'subtitulo' }, `Em porcentagem de ${base}`),
+    el('div', { class: 'cmp__tabela', style: `--n:${cidades.length}` },
+      el('div', { class: 'cmp__topo' }, cidades.map(coluna)),
+      el('ul', { class: 'cmp' }, linhas.map(linha))),
+    el('h3', { class: 'subtitulo' }, `Diferença para ${base}`),
     resumoPct,
     cmp.extras.map((x) => el('div', { class: 'cartao', style: 'margin-top:12px' },
       el('p', { class: 'tema' }, x.titulo),
       el('div', { class: 'cmp__celulas' }, cidades.map((c, i) => el('div', { class: 'cmp__celula', style: `--cid:var(--cid-${i + 1})` }, el('span', { class: 'visualmente-oculto' }, c.nome + ': '), el('strong', { style: 'font-weight:500' }, x.valores[c.ibge])))),
-      el('p', { class: 'suave', style: 'font-size:13px' }, x.fonte, '. Para pedir os estudos de risco: ', tagPedido('P5')))),
+      el('p', { class: 'suave', style: 'font-size:13px' }, x.fonte, '.', temPedido(ctx, 'P5') ? [' Para pedir os estudos de risco: ', tagPedido('P5')] : null))),
     el('div', { class: 'cartao cartao--ambar', style: 'margin-top:12px' },
       el('p', { style: 'font-size:15px' }, 'Cada prefeitura classifica a despesa do seu jeito. "Não lançado nesta conta" quer dizer que o valor não aparece naquela função no relatório: pode estar em outra. Diferença de classificação é pergunta, não conclusão.')),
-    el('p', { class: 'suave', style: 'margin-top:16px;font-size:14px' }, 'A comparação acontece no fim: primeiro a IA completa a cidade principal; depois, se a pessoa quiser, coleta até 2 vizinhas com a mesma fonte. ', el('a', { href: '#replicar' }, 'Como fazer na sua cidade →')));
+    el('p', { class: 'suave', style: 'margin-top:16px;font-size:14px' }, `População usada nas contas por morador: ${cmp.populacao_fonte || 'a que o Tesouro traz no mesmo relatório'}. `, el('a', { href: '#replicar' }, 'Como fazer na sua cidade →')));
 }
 
 // ---------------- Faça na sua cidade (código aberto) ----------------
@@ -232,6 +233,7 @@ export function replicar(ctx) {
   //   "repositorio": "https://github.com/<usuario>/<repo>"  e  "replicar_liberado": true
   const repo = ctx.config.repositorio || null;
   const liberado = ctx.config.replicar_liberado === true;
+  const modelos = ctx.pedidos.filter((p) => /^P\d/.test(p.id));
   const inCidade = el('input', { type: 'text', placeholder: 'Ex.: sua cidade', autocomplete: 'address-level2', 'aria-label': 'Nome da cidade' });
   const inUf = el('input', { type: 'text', placeholder: 'SP', maxlength: '2', autocomplete: 'address-level1', 'aria-label': 'UF', style: 'text-transform:uppercase' });
   const saidaPrompt = el('pre', { class: 'prompt', tabindex: '0', 'aria-label': 'Instrução pronta para a sua IA' });
@@ -256,9 +258,8 @@ Este é um projeto de código aberto: use os arquivos desta cópia como guia.
 5. Monte os pedidos de informação do que a prefeitura não publica.
 6. Registre em cidades/${s}/config.json, no campo "ia", qual IA você é e se o plano é gratuito ou pago.
    Em cidades/indice.json, deixe ${cidade} como a cidade principal ("principal": true).
-7. Rode node app/js/calculo.test.mjs e node app/js/gerar-mapa.mjs ${s}, e abra app/?cidade=${s} para conferir.
-8. Só no fim, se eu pedir: escolha até 2 cidades vizinhas e colete os mesmos números do SICONFI (DCA, Anexo I-E)
-   com node app/js/gerar-comparacao.mjs ${s} <ibge-1> <ibge-2>. Cada cidade a mais gasta mais uso de IA.
+7. Rode node skill/ferramentas/conferir.mjs, corrija o que ele acusar e me mostre a página.
+8. Para comparar com até 2 vizinhas, siga skill/subskills/configurar.md. Cada cidade a mais gasta mais uso de IA.
 9. Me diga o que ficou sem fonte e quais pedidos eu devo enviar primeiro.`;
   }
   [inCidade, inUf].forEach((i) => i.addEventListener('input', atualizar));
@@ -271,7 +272,7 @@ Este é um projeto de código aberto: use os arquivos desta cópia como guia.
       el('p', { class: 'tema' }, 'Uma cidade por cópia'),
       el('p', { style: 'font-size:17px' }, 'A ideia é que cada pessoa fiscalize a própria cidade, com a própria cópia e a própria IA.'),
       el('p', { class: 'suave' }, 'O Fiscaliza Cidades não quer virar um site que junta todas as cidades. Muitas cópias independentes, feitas por muitas pessoas e por IAs diferentes, permitem no futuro cruzar os resultados e ver o que se repete. Por isso cada cópia registra qual IA catalogou os dados.'),
-      ctx.config.ia ? el('p', { class: 'ficha-ia' }, el('span', { class: 'tema' }, 'Nesta cópia'), `${ctx.config.nome_exibicao}: dados catalogados com ${ctx.config.ia.nome}, plano ${ctx.config.ia.plano}.`) : null),
+      ctx.config.ia?.nome ? el('p', { class: 'ficha-ia' }, el('span', { class: 'tema' }, 'Nesta cópia'), `${ctx.config.nome_exibicao}: dados catalogados com ${ctx.config.ia.nome}${ctx.config.ia.plano ? `, plano ${ctx.config.ia.plano}` : ''}.`) : null),
     el('div', { class: 'cartao cartao--verde destaque-ia' },
       el('p', { style: 'font-size:20px;font-weight:500' }, 'Funciona com IA gratuita ou paga.'),
       el('p', { class: 'suave', style: 'font-size:13px' }, 'Com modelos pagos, a IA consegue ler mais documentos por vez e ir mais longe na pesquisa, porque o limite de uso é maior. Com os gratuitos o método é o mesmo; só leva mais etapas.')),
@@ -294,7 +295,7 @@ Este é um projeto de código aberto: use os arquivos desta cópia como guia.
         el('p', { class: 'suave' }, 'Na sua cópia: Settings → Pages → "Deploy from a branch" → main / (root). Em alguns minutos a página fica no ar no endereço do passo 1. Não precisa de domínio nem de servidor. A sua cidade precisa estar marcada como principal em cidades/indice.json (a IA faz isso no passo 3).')),
       passo(5, 'Peça, envie à IA, atualize',
         el('p', { class: 'suave' }, 'Envie os pedidos de informação. Quando a prefeitura responder, entregue o documento à sua IA: ela confere a origem, tarja dados pessoais, cataloga e atualiza os números. Depois, publique de novo.'),
-        el('p', { style: 'font-size:14px' }, 'Os modelos de pedido já estão prontos: ', tagPedido('P1'), tagPedido('P4'), tagPedido('P5'), '…'))),
+        modelos.length ? el('p', { style: 'font-size:14px' }, `Modelos de pedido prontos para ${ctx.config.nome_exibicao}: `, modelos.slice(0, 3).map((p) => tagPedido(p.id)), modelos.length > 3 ? '…' : null) : null)),
     el('p', { class: 'suave', style: 'margin-top:16px;font-size:14px' }, 'Licença: código MIT e conteúdo CC BY 4.0. Cite o projeto original. O nome "Fiscaliza Cidades" não pode ser usado para discurso de ódio, perseguição ou desinformação.'));
 }
 
@@ -304,6 +305,7 @@ import { RAIZ } from './util.js';
 
 export function videos(ctx) {
   const lista = P.itens(ctx);
+  if (!lista.length) return semDados('t-videos', 'Compartilhar / vídeos', 'Os vídeos nascem dos números e fatos desta cidade. Eles aparecem aqui quando houver dados com fonte.');
   const marcados = new Set(P.principais(ctx, lista));
   let formato = 'vertical', player = null;
   const cv = el('canvas', { class: 'partilha__imagem video__tela', role: 'img', 'aria-label': 'Prévia do vídeo' });

@@ -6,7 +6,7 @@
 1. Todo número, fato ou afirmação tem **fonte real e consultável**: URL, nome do documento, data, página/trecho. Quem lê precisa conseguir conferir sozinho e poder divulgar a fonte junto com a pauta.
 2. Sem fonte, não entra. Se for estimativa, a conta é mostrada inteira e cada parâmetro tem fonte.
 3. **Dado muda** (2026-11-24): orçamento passa de LDO para projeto e para lei, contratos são prorrogados. Antes de divulgar, rode a subskill `atualizar-dados`. O valor anterior nunca é apagado: vai para o `historico` da ficha, com a fonte e a data da troca. Número diferente sem documento oficial não troca o valor.
-3. Opinião, percepção pessoal e "achismo" não entram na página nem no Sobre. Entram como **pergunta** (pedido de informação) até virar dado.
+4. Opinião, percepção pessoal e "achismo" não entram na página nem no Sobre. Entram como **pergunta** (pedido de informação) até virar dado.
 
 ## 2. Todo dado tem um selo de confiança (0 a 4 barras)
 Cada dado mostra quantas barras de confiança tem, como o sinal do celular: **mais barras, mais comprovado**. A verificação está em `VERIFICACAO.md`.
@@ -52,7 +52,7 @@ Dados com 3 ou 1 barra aparecem com o aviso **"divulgado sem documentação de o
 - **Direito de resposta**: antes de publicar uma pauta, enviar à prefeitura com prazo curto. A resposta (ou o silêncio) entra na página.
 
 ## 7. Replicável
-Nada de uma cidade fica preso no código. Tudo que é local fica em `cidades/<cidade>/`. A mesma regra vale para qualquer cidade.
+Nada de uma cidade fica preso no código. Tudo que é local fica em `cidades/<cidade>/`. A mesma regra vale para qualquer cidade: o código não afirma nada sobre uma prefeitura. O que é dito vem dos dados dela, com prova; sem pesquisa, a página diz "ainda não pesquisado".
 
 ## 8. Uso responsável
 O projeto é aberto e pode ser copiado com atribuição (`LICENCA.md`). Discurso de ódio, discriminação, perseguição pessoal, assédio e desinformação vão contra o propósito do projeto e contra a lei brasileira. Quem usa a ferramenta dessa forma perde o direito ao nome "Fiscaliza Cidades".

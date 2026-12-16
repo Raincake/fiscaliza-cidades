@@ -44,13 +44,13 @@ export function sobre(ctx) {
   const videoBloco = origem && video.tagName === 'VIDEO' ? el('figure', { style: 'margin:0' }, video, el('figcaption', { class: 'suave', style: 'font-size:13px;margin-top:6px' }, `Vídeo gravado em ${origem}, a cidade principal do projeto. Ainda não há vídeo original de ${nome}.`)) : video;
   const ferramentas = [
     ['verificar-fonte', 'Confere cada número no documento original, copia o trecho e dá o selo de confiança', 'Diário Oficial, SICONFI, TCE, PNCP'],
-    ['panorama-gastos', 'Mostra para onde vai o dinheiro, por área e por fornecedor', 'SICONFI (Tesouro Nacional), API do TCE-SP, PNCP, Base dos Dados'],
+    ['panorama-gastos', 'Mostra para onde vai o dinheiro, por área e por fornecedor', 'SICONFI (Tesouro Nacional), Tribunal de Contas do estado, PNCP, Base dos Dados'],
     ['taxa-do-lixo', 'Compara o custo declarado da taxa com a soma dos contratos e com a lei federal', 'Diário Oficial, LDO/LOA, SICONFI'],
     ['integridade-fornecedor', 'Consulta registros públicos das empresas contratadas (situação cadastral, sanções, outros contratos)', 'Receita Federal (dados abertos), CEIS/CNEP (CGU), TCU, PNCP, cesta de preços da Transparência Brasil'],
     ['pedido-lai', 'Ensina a pedir informação à prefeitura e prepara o texto do pedido', 'Lei de Acesso à Informação, Fala.BR, Queremos Saber'],
     ['verificar-documento', 'Confere se um documento recebido é mesmo da prefeitura, tarja dados pessoais e tira os números', 'Validador ITI (ICP-Brasil), Diário Oficial, PNCP'],
     ['verificar-mutirao', 'Confere relatos de mutirões de limpeza feitos por cidadãos', 'OpenLitterMap, Marine Debris Tracker'],
-    ['alagamentos', 'Monta o mapa de chuva e de alagamentos', 'CEMADEN, Serviço Geológico do Brasil, DataGeo SP, OpenStreetMap'],
+    ['alagamentos', 'Monta o mapa de chuva e de alagamentos', 'CEMADEN, Serviço Geológico do Brasil, bases do estado, OpenStreetMap'],
     ['calculadora', 'Faz a conta de quanto custa e de quanto seria evitável', 'dados conferidos pelas ferramentas acima'],
     ['construir-pagina', 'Monta a página da cidade com poucos recursos de IA', 'este projeto'],
   ];
@@ -68,15 +68,15 @@ export function sobre(ctx) {
         el('p', { class: 'suave', style: 'font-size:13px' }, 'Um sofá na areia molhada, fim de tarde; o mar continua subindo. Registro original do projeto: sem som, sem filtro e sem edição por IA.'))),
     el('div', { class: 'cartao', style: 'margin:0 0 16px' },
       el('p', { style: 'font-size:19px' }, 'Menos “confie em mim”. Mais “confira aqui”.'),
-      el('p', { class: 'suave' }, `Começamos pela limpeza urbana de ${nome}. Reunimos fatos, explicamos as contas e mostramos o que falta. Sem opinião, sem acusação e sem nomes de pessoas.`)),
-    ctx.config.ia ? el('p', { class: 'ficha-ia' }, el('span', { class: 'tema' }, 'Ficha dos dados'), `Catalogados com a IA ${ctx.config.ia.nome}, plano ${ctx.config.ia.plano}.`, el('a', { href: '#replicar' }, 'Por que registramos isso →')) : null,
+      el('p', { class: 'suave' }, `Esta é a página de ${nome}. Reunimos fatos, explicamos as contas e mostramos o que falta. Sem opinião, sem acusação e sem nomes de pessoas.`)),
+    ctx.config.ia?.nome ? el('p', { class: 'ficha-ia' }, el('span', { class: 'tema' }, 'Ficha dos dados'), `Catalogados com a IA ${ctx.config.ia.nome}${ctx.config.ia.plano ? `, plano ${ctx.config.ia.plano}` : ''}.`, el('a', { href: '#replicar' }, 'Por que registramos isso →')) : null,
     el('h3', {}, 'Como o trabalho é feito'),
     el('ol', { class: 'lista-clicavel', style: 'counter-reset:none' }, ['Buscar o documento oficial.', 'Conferir período, unidade e contexto.', 'Abrir o cálculo e indicar a confiança.', 'Publicar a fonte e corrigir com transparência.'].map((t, i) => el('li', {}, el('div', { class: 'linha' }, el('span', { class: 'n' }, '0' + (i + 1)), el('span', { class: 'titulo' }, t), el('span', {}))))),
     el('p', {}, 'O Fiscaliza Cidades reúne, num só lugar, informações públicas sobre como a prefeitura usa o dinheiro da cidade. Cada número vem com o link da fonte oficial, para qualquer pessoa conferir.'),
-    el('p', {}, 'O primeiro tema é a ', el('strong', {}, 'limpeza urbana'), ', que passa pela coleta, pela limpeza de ruas e praias, pelas bocas de lobo, pela drenagem e pelos alagamentos. Outros setores da gestão pública podem entrar depois.'),
+    el('p', {}, 'O primeiro tema do projeto foi a ', el('strong', {}, 'limpeza urbana'), ', que passa pela coleta, pela limpeza das ruas, pelas bocas de lobo, pela drenagem e pelos alagamentos. Os outros temas entram um por vez, quando a pesquisa fica pronta.'),
     el('h3', {}, '“O custo de não tapar um buraco”'),
     el('p', {}, 'No Reino Unido, um levantamento da Cycling UK calculou quanto custa deixar um buraco aberto na rua. Tapar sai, em média, £53. Não tapar sai £1.372,57, somando danos e indenizações. ', link('https://www.cyclinguk.org', '(fonte: cyclinguk.org)')),
-    el('p', {}, 'Com o lixo, a lógica é parecida. O lixo fica na rua, a chuva o leva para a boca de lobo, a boca entope, a rua alaga e casas, comércios e serviços públicos são atingidos. Cada etapa tem um custo, e a conta chega aos cofres da cidade.'),
+    el('p', {}, 'Com o lixo, a lógica é parecida. O lixo que fica na rua pode ser levado pela chuva e entupir a boca de lobo, e a água sem saída pode alagar a rua. Cada etapa pode ter um custo. Se e quanto isso acontece em cada cidade, só os dados dela dizem.'),
     el('h3', {}, '“Varrer para debaixo do tapete”'),
     el('p', {}, 'O que não é medido parece não existir. Por isso a página também mostra o que ', el('strong', {}, 'não está documentado'), ': números divulgados sem origem, sem local ou sem método. A falta de um dado também é uma informação.'),
     el('h3', {}, 'Como ler cada número'),
@@ -105,21 +105,24 @@ export function sobre(ctx) {
 }
 
 // ---------------- Fontes ----------------
+/** Fichas da limpeza urbana (dados.json) e de todos os temas abertos. */
+const todasFichas = (ctx) => [...ctx.dados, ...Object.values(ctx.temaDados || {}).flatMap((t) => t.fichas || [])];
+const nomesTemas = (ctx) => Object.fromEntries((ctx.temas?.grupos || []).flatMap((g) => g.temas).map((t) => [t.id, t.nome]));
 export function fontes(ctx) {
   const grupos = new Map();
-  for (const f of ctx.dados) {
+  for (const f of todasFichas(ctx)) {
     if (!f.fonte?.url || f.fonte.url.startsWith('#')) continue;
     const chave = f.fonte.url;
     const g = grupos.get(chave) || { titulo: f.fonte.titulo, orgao: f.fonte.orgao, url: f.fonte.url, local: f.fonte.arquivo_local, consultado: f.fonte.consultado_em, publicado: f.fonte.publicado_em, fichas: [] };
     g.fichas.push(f);
     grupos.set(chave, g);
   }
-  const lista = [...grupos.values()].sort((a, b) => a.orgao.localeCompare(b.orgao) || a.titulo.localeCompare(b.titulo));
+  const lista = [...grupos.values()].sort((a, b) => (a.orgao || '').localeCompare(b.orgao || '') || a.titulo.localeCompare(b.titulo));
   const orgaos = [...new Set(lista.map((g) => g.orgao))].sort();
   const sel = (rot, id, opcoes) => el('label', { class: 'campo' }, el('span', {}, rot), el('select', { id }, el('option', { value: '' }, 'Todos'), opcoes.map(([v, t]) => el('option', { value: v }, t))));
   const fOrg = sel('Órgão', 'f-org', orgaos.map((o) => [o, o]));
   const fNota = sel('Confiança', 'f-nota', [4, 3, 2, 1, 0].map((n) => [String(n), `${n} · ${SELOS[n].nome}`]));
-  const fTema = sel('Tema', 'f-tema', Object.entries(TEMAS).filter(([k]) => ctx.dados.some((d) => d.tema === k)));
+  const fTema = sel('Tema', 'f-tema', Object.entries({ ...TEMAS, ...nomesTemas(ctx) }).filter(([k]) => todasFichas(ctx).some((d) => d.tema === k)));
   const corpo = el('tbody', {});
   const contagem = el('p', { class: 'etiqueta', 'aria-live': 'polite' });
   function render() {
@@ -166,7 +169,7 @@ export function fontes(ctx) {
 
 // ---------------- Ajuda ----------------
 export function ajuda(ctx) {
-  const c = contarDados(ctx.dados, ctx.falhas, ctx.pedidos);
+  const c = contarDados(todasFichas(ctx), ctx.falhas, ctx.pedidos);
   const item = (n, rot, fonte, dt) => el('div', {}, el('span', { class: 'numero' }, n), el('span', {}, rot), el('small', {}, `${fonte} · ${dt}`));
   const it = Object.fromEntries((ctx.contagem?.itens || []).map((i) => [i.id, i]));
   const g = ctx.contagem?.gerado_em ? data(ctx.contagem.gerado_em) : 'sem data';
@@ -185,12 +188,12 @@ export function ajuda(ctx) {
   const idx = ctx.idx;
   // Exemplo de cada selo: a ficha preferida se a cidade tiver, senão a primeira ficha com aquele selo, senão um texto geral.
   const primeira = (n) => ctx.dados.find((f) => f.forca === n && f.afirmacao)?.afirmacao;
-  const defesa = idx.get('defesa_civil_pago_2025');
+  const defesa = C.porAno(idx, 'defesa_civil_pago').at(-1);
   const exemplos = {
-    4: defesa?.valor != null ? `Defesa Civil: ${C.brl(defesa.valor)} pagos em 2025 (SICONFI)` : primeira(4) || 'Lei, contrato ou pagamento com número exato e origem clara',
-    3: idx.get('meta_reciclagem_2027') ? 'Meta de reciclagem de 80 t, sem método (LDO 2027)' : primeira(3) || 'Documento oficial sem método ou sem separação',
+    4: defesa ? `Defesa Civil: ${C.brl(defesa.f.valor)} pagos em ${defesa.ano} (SICONFI)` : primeira(4) || 'Lei, contrato ou pagamento com número exato e origem clara',
+    3: primeira(3) || 'Documento oficial sem método ou sem separação',
     2: primeira(2) || 'Ainda nenhum registro de cidadãos verificado',
-    1: idx.get('lixo_praias_semana') ? '"15 a 20 toneladas por semana" de lixo nas praias, dito à imprensa' : primeira(1) || 'Ainda nenhuma fala sem documento registrada',
+    1: primeira(1) || 'Ainda nenhuma fala sem documento registrada',
     0: 'Não entra nas contas: vira pedido de informação',
   };
   const nav = [['resumo', 'Resumo'], ['selo', 'Selo'], ['numeros', 'Números'], ['funciona', 'Como funciona'], ['calculos', 'Cálculos'], ['glossario', 'Glossário'], ['seguranca', 'Segurança'], ['pedido', 'Pedido'], ['explicacoes', 'Explicações'], ['documentos', 'Documentos'], ['privacidade', 'Privacidade']];
@@ -215,7 +218,7 @@ export function ajuda(ctx) {
     el('ul', { class: 'suave' },
       el('li', {}, 'Milhão: mil grupos de mil reais.'),
       el('li', {}, 'Por dia: total anual dividido pelos dias do ano.'),
-      el('li', {}, '96 vezes: para cada R$ 1 em uma área, R$ 96 na outra, no mesmo período e base.'),
+      el('li', {}, '10 vezes: para cada R$ 1 em uma área, R$ 10 na outra, no mesmo período e base.'),
       el('li', {}, 'Estimativa: uma faixa possível, não uma economia já realizada. Não soma com gasto oficial.')),
     el('h4', {}, 'Palavras que aparecem por aqui'),
     el('p', { class: 'suave' }, 'Previsto: planejado. Aprovado: autorizado no orçamento. Pago: dinheiro que saiu. Contrato: acordo para um serviço. Aditivo: mudança nesse acordo. Lacuna: informação que falta.'),
@@ -226,17 +229,18 @@ export function ajuda(ctx) {
     el('div', { class: 'numeros-grandes' }, nums),
 
     h3('ajuda-funciona', 'Como funciona por dentro'),
-    el('h4', {}, '1. Onde consultamos'),
+    el('h4', {}, '1. Onde a ferramenta sabe consultar'),
     el('ul', {},
-      el('li', {}, 'API aberta, sem chave: SICONFI (Tesouro Nacional), TCE-SP, PNCP, Receita Federal (via minhareceita.org e brasilapi.com.br), TCU, CEMADEN.'),
-      el('li', {}, 'Download: Diário Oficial do município, CEIS e CNEP (CGU), PNTP/ATRICON, tabelas de preço (SIURB).'),
-      el('li', {}, 'Consulta manual com captcha (não contornamos): CNIA (CNJ), TCE-SP apenados, CNDT (TST) e JUCESP.'),
+      el('li', {}, 'API aberta, sem chave: SICONFI (Tesouro Nacional), alguns Tribunais de Contas dos estados, PNCP, Receita Federal (via minhareceita.org e brasilapi.com.br), TCU, CEMADEN.'),
+      el('li', {}, 'Download: Diário Oficial do município, CEIS e CNEP (CGU), PNTP/ATRICON, tabelas oficiais de preço.'),
+      el('li', {}, 'O que já foi consultado para esta cidade está no painel Fontes, com a data.'),
+      el('li', {}, 'Consulta manual com captcha (não contornamos): CNIA (CNJ), punidos pelo Tribunal de Contas do estado, CNDT (TST) e junta comercial.'),
       el('li', {}, 'O que nenhum sistema publica vira pedido de informação.')),
     el('h4', {}, '2. Como conferimos'),
-    el('p', {}, 'Cada dado tem uma ficha com o valor, a fonte, o trecho copiado da fonte, a data de publicação e a de consulta. Exemplo: a meta de reciclagem da LDO 2027 tem o trecho "000002 - QUANTIDADE DE RESÍDUOS RECICLADOS COLETADOS TONELADAS 80,0000" e recebe 3 barras porque o documento não diz o método.'),
+    el('p', {}, 'Cada dado tem uma ficha com o valor, a fonte, o trecho copiado da fonte, a data de publicação e a de consulta. Exemplo: uma meta de reciclagem que está na lei, mas sem o método, recebe 3 barras.'),
     el('h4', {}, '3. Como cruzamos'),
     el('ul', {},
-      el('li', {}, 'Contratado × pago (Diário Oficial × TCE-SP).'),
+      el('li', {}, 'Contratado × pago (Diário Oficial × Tribunal de Contas).'),
       el('li', {}, 'Custo declarado × soma dos contratos (taxa do lixo).'),
       el('li', {}, 'Datas da situação da empresa × datas do contrato (integridade).'),
       el('li', {}, 'Chuva × ocorrências × lixo por local (alagamentos). Só existe correlação quando há dado dos dois lados.')),
@@ -253,7 +257,7 @@ export function ajuda(ctx) {
 
     h3('ajuda-glossario', 'Glossário'),
     el('dl', {},
-      el('dt', {}, el('strong', { style: 'font-weight:500' }, 'Falha documental')), el('dd', {}, 'Um documento que deveria ser público não foi publicado, ou foi publicado sem as informações necessárias. Exemplo: a meta de coleta não informa de onde vem o lixo.'),
+      el('dt', {}, el('strong', { style: 'font-weight:500' }, 'Falha documental')), el('dd', {}, 'Um documento que deveria ser público não foi publicado, ou foi publicado sem as informações necessárias. Exemplo: uma meta de coleta que não informa de onde vem o lixo.'),
       el('dt', {}, el('strong', { style: 'font-weight:500' }, 'Lacuna de transparência')), el('dd', {}, 'Uma informação de interesse público que não está disponível ao cidadão, nem no portal nem em resposta a pedido de informação.'),
       el('dt', {}, el('strong', { style: 'font-weight:500' }, 'Diligência não documentada')), el('dd', {}, 'Uma verificação obrigatória por lei, como a consulta a cadastros de empresas punidas antes de contratar, que não tem registro público de ter sido feita. Não quer dizer que não foi feita; quer dizer que não foi possível comprovar.'),
       el('dt', {}, el('strong', { style: 'font-weight:500' }, 'Gasto × evitável')), el('dd', {}, 'Gasto é o que a cidade paga, com documento. Evitável é a parte que se gastaria a menos com prevenção: é estimativa, com a conta aberta.'),
@@ -265,7 +269,7 @@ export function ajuda(ctx) {
       el('li', {}, el('strong', {}, 'Tudo vem de fonte pública. '), 'A lei obriga a publicação (Constituição, art. 5º, XXXIII, e art. 37; Lei de Acesso à Informação; Lei de Responsabilidade Fiscal; Lei 14.133/2021). Cada número tem link.'),
       el('li', {}, el('strong', {}, 'Documentos oficiais podem ser copiados. '), 'Atos oficiais não têm direito autoral (Lei 9.610/1998, art. 8º, IV).'),
       el('li', {}, el('strong', {}, 'Fatos, não culpados. '), 'A página usa o termo exato de cada registro, como "consta no cadastro", "processo em andamento" ou "não publicado". Nunca diz "fraude" nem atribui intenção.'),
-      el('li', {}, el('strong', {}, 'Ouvimos antes. '), 'A prefeitura e as empresas citadas têm direito de resposta, e a resposta é publicada.'),
+      el('li', {}, el('strong', {}, 'Direito de resposta. '), 'Quem for citado pode responder, e quem publica a página deve mostrar a resposta junto do dado.'),
       el('li', {}, el('strong', {}, 'Sem dados pessoais desnecessários. '), 'Não há CPF, endereço nem vida privada (LGPD, art. 7º, §3º).'),
       el('li', {}, el('strong', {}, 'Erros são corrigidos. '), 'Cada correção fica registrada com data.'),
       el('li', {}, el('strong', {}, 'Para quem vai divulgar: '), 'compartilhe o número com o link da fonte, use as frases da própria página, não acrescente acusações e cite o Fiscaliza Cidades (licença CC BY 4.0). Quem publica responde pelo que escreve.'),

@@ -31,9 +31,9 @@ export function tabelaAlt(titulo, colunas, linhas) {
 }
 /** Tabela com rolagem própria. `linhas` é uma lista de listas; linha.marcada destaca. */
 export function tabela(titulo, colunas, linhas) {
-  return el('div', { class: 'rolar-x tabela-dados', tabindex: '0', role: 'region', 'aria-label': titulo }, el('table', {},
+  return el('div', { class: 'tabela-caixa' }, colunas.length > 3 ? el('p', { class: 'tabela-dica suave' }, 'Arraste a tabela para o lado para ver tudo →') : null, el('div', { class: 'rolar-x tabela-dados', tabindex: '0', role: 'region', 'aria-label': titulo }, el('table', {},
     el('thead', {}, el('tr', {}, colunas.map((c, i) => el('th', { class: i ? 'n' : '', scope: 'col' }, c)))),
-    el('tbody', {}, linhas.map((l) => el('tr', { class: l.marcada ? 'marcada' : '' }, l.map((v, i) => el(i ? 'td' : 'th', i ? { class: 'n' } : { scope: 'row' }, v)))))));
+    el('tbody', {}, linhas.map((l) => el('tr', { class: l.marcada ? 'marcada' : '' }, l.map((v, i) => el(i ? 'td' : 'th', i ? { class: 'n' } : { scope: 'row' }, v))))))));
 }
 
 /** Colunas em blocos de pixel. pontos: [{p, v, txt, rotulo}]. Tocar numa coluna escolhe o período. */

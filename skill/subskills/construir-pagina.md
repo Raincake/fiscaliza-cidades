@@ -20,7 +20,7 @@ Monta ou atualiza a página de uma cidade **gastando poucos tokens**. O padrão 
 7. Confira a **estrutura da tela** (abaixo) em 1280 e 375 px, nos temas claro e escuro, com teclado e com movimento reduzido.
 
 ## Estrutura de toda tela: pergunta em cima, detalhe embaixo
-1. **Topo (`hero()` de `app/js/hero.js`):** uma pergunta com até 2 palavras que viram menu, um número, uma frase, a fonte com o nível e uma ação. Não acrescente nada ao topo.
+1. **Topo (`hero()` de `app/js/hero.js`):** uma pergunta com até 2 palavras que viram menu (3 quando o período é mês e ano, em menus separados), um número, uma frase, a fonte com o nível e uma ação. Não acrescente nada ao topo.
 2. **Detalhe (`detalhe()`):** filtros, gráficos, tabela, planilha, fatos, perguntas e lacunas. O que é longo vai para `dobra()` ou `curta()`. Nenhum dado é apagado para caber.
 3. **Gráficos:** só as funções de `app/js/graficos.js` (SVG puro e GSAP). Não adicione d3, Chart.js nem outra biblioteca. Todo gráfico tem tabela equivalente e funciona com teclado.
 4. **Tema novo:** a página nasce sozinha de `temas.json` e `temas/<id>.json`. Só falta escrever as palavras da pergunta em `app/js/temas-textos.js` (sem isso, ela usa a frase de cada ficha).

@@ -46,7 +46,7 @@ Uma seção por etapa, cada uma com um exemplo real:
 1. **Onde consultamos.** Quais sistemas, como cada um é acessado (API aberta, download ou consulta manual com captcha) e por que alguns precisam de pedido de informação.
 2. **Como conferimos.** A ficha de cada dado, o trecho copiado da fonte e a árvore de notas 4–E.
 3. **Como cruzamos.**
-   - contratado × pago (Diário Oficial × TCE-SP);
+   - contratado × pago (Diário Oficial × Tribunal de Contas do estado);
    - custo declarado × soma dos contratos (taxa do lixo);
    - datas da situação da empresa × datas do contrato (integridade);
    - chuva × ocorrências × lixo por local (alagamentos). Aqui só existe correlação quando há dado dos dois lados.
@@ -72,7 +72,7 @@ Abre pelo **rodapé fixo** (ver `DESIGN-SYSTEM.md`, Navegação). O conteúdo pr
 1. **Tudo vem de fonte pública.** A lei obriga a publicação (Constituição, art. 5º, XXXIII, e art. 37; Lei de Acesso à Informação; Lei de Responsabilidade Fiscal; Lei 14.133/2021). Cada número tem link.
 2. **Documentos oficiais podem ser copiados.** Atos oficiais não têm direito autoral (Lei 9.610/1998, art. 8º, IV).
 3. **Fatos, não culpados.** A página usa o termo exato de cada registro, como "consta no cadastro", "processo em andamento" ou "não publicado". Nunca diz "fraude" nem atribui intenção.
-4. **Ouvimos antes.** A prefeitura e as empresas citadas têm direito de resposta, e a resposta é publicada.
+4. **Direito de resposta.** Quem for citado pode responder, e quem publica a página deve mostrar a resposta junto do dado.
 5. **Sem dados pessoais desnecessários.** Não há CPF, endereço nem vida privada (LGPD, art. 7º, §3º).
 6. **Erros são corrigidos.** Cada correção fica registrada com data.
 7. **Para quem vai divulgar:** compartilhe o número **com o link da fonte**, use as frases da própria página, não acrescente acusações e cite o Fiscaliza Cidades (licença CC BY 4.0). Quem publica responde pelo que escreve.

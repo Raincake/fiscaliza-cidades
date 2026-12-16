@@ -1,7 +1,6 @@
 // cidades.js — seletor de cidades ao lado do nome. Cada cidade tem a própria página e o próprio link
 // (uma cidade por cópia); o seletor só aponta para elas, abrindo na mesma aba, no mesmo tema
-// e na mesma altura da página. Protótipo: a lista vem de
-// cidades/indice.json e, no futuro, do repositório principal.
+// e na mesma altura da página. A lista vem de cidades/indice.json.
 import { el, RAIZ, PUBLICADO, json } from './util.js';
 
 export async function iniciarCidades(ctx, embutido) {
@@ -26,7 +25,7 @@ export async function iniciarCidades(ctx, embutido) {
   const lista = el('ul', { class: 'lista-clicavel cidades-menu__lista' }, cidades.map((c) => el('li', { dataset: { nome: `${c.nome} ${c.uf}`.toLowerCase() } },
     c.cidade === atual
       ? el('div', { class: 'linha', 'aria-current': 'page' }, el('span', { class: 'n' }, c.uf), el('span', {}, el('span', { class: 'titulo' }, c.nome), el('span', { class: 'sub' }, 'Você está aqui')), el('span', { class: 'seta' }, '●'))
-      : el('a', { href: destino(c), 'data-cidade-ir': '', onclick: ir(c) }, el('span', { class: 'n' }, c.uf), el('span', {}, el('span', { class: 'titulo' }, c.nome), el('span', { class: 'sub' }, c.prototipo ? 'Vizinha, para comparar' : 'Mesmo tema')), el('span', { class: 'seta' }, '→')))));
+      : el('a', { href: destino(c), 'data-cidade-ir': '', onclick: ir(c) }, el('span', { class: 'n' }, c.uf), el('span', {}, el('span', { class: 'titulo' }, c.nome), el('span', { class: 'sub' }, c.principal ? 'Cidade principal' : 'Vizinha, para comparar')), el('span', { class: 'seta' }, '→')))));
   busca.addEventListener('input', () => {
     const q = busca.value.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
     for (const li of lista.children) li.hidden = !!q && !li.dataset.nome.normalize('NFD').replace(/[̀-ͯ]/g, '').includes(q);
@@ -37,7 +36,7 @@ export async function iniciarCidades(ctx, embutido) {
     lista,
     el('details', { class: 'cidades-menu__sobre' }, el('summary', {}, 'Como funciona esta lista'),
   el('p', { class: 'cidades-menu__texto' }, 'Cada cidade tem a própria página, com o próprio link, feita por quem mora lá. A ideia é ter muitas páginas independentes, não um site só para todas.'),
-      el('p', { class: 'cidades-menu__texto suave' }, 'A lista tem a cidade principal e as vizinhas escolhidas para comparar. Ela vem de cidades/indice.json.')),
+      el('p', { class: 'cidades-menu__texto suave' }, 'A lista tem a cidade principal e as vizinhas escolhidas para comparar.')),
     el('a', { class: 'botao botao--primario botao--largo', href: '#replicar', 'data-fechar-cidades': '', style: 'margin-top:10px' }, '+ Adicionar a minha cidade', el('span', { 'aria-hidden': 'true' }, '→')),
     el('p', { class: 'suave', style: 'font-size:12px;margin:6px 0 0' }, 'Leva ao passo a passo para montar a página da sua cidade com a ajuda de uma IA.'));
   const abrir = (ab) => { menu.hidden = !ab; botao.setAttribute('aria-expanded', String(ab)); if (ab) busca.focus({ preventScroll: true }); };

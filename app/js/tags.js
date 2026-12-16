@@ -7,6 +7,9 @@ export const CORES_PEDIDO = {
   P7: '#ffd36b', P8: '#9fb4ff', P9: '#ff9fd0', P9b: '#ffc6e4', P10: '#b8e986', recurso: '#dfe5dc',
 };
 
+/** O modelo do pedido existe nesta cidade? Sem ele, o link não levaria a lugar nenhum: a frase que o cita não aparece. */
+export const temPedido = (ctx, id) => ctx.pedidos.some((p) => p.id === id);
+
 /** Tag de pedido. Por padrão é um link para o modelo do pedido. opções: {link, grande, rotulo} */
 export function tagPedido(id, opcoes = {}) {
   if (!id) return null;

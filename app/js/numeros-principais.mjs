@@ -20,8 +20,8 @@ export function numerosPrincipais(cidade) {
   try { n.gasto = C.brlCurto(C.somarGasto(idx, config.contratos?.length ? config.contratos : PADRAO)).replace(' milhões', ' mi'); } catch { /* sem os contratos */ }
   const t = C.precoTonelada(idx);
   if (t) n.tonelada = t.numero;
-  const dc = idx.get('defesa_civil_pago_2025'), com = idx.get('comunicacao_pago_2025');
-  if (com && dc && dc.valor > 0) n.razao = `${Math.round(com.valor / dc.valor)}×`;
+  const rz = C.razoes(idx)?.at(-1);
+  if (rz) n.razao = `${rz.razao}×`;
   else {
     const id = config.historia?.fato || fatos.find((f) => f.tema === 'gastos' && f.numero_destaque)?.id || fatos.find((f) => f.numero_destaque)?.id;
     const f = fatos.find((x) => x.id === id);
@@ -32,5 +32,6 @@ export function numerosPrincipais(cidade) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  console.log(JSON.stringify(numerosPrincipais(process.argv[2] || 'modelo')));
+  if (!process.argv[2]) { console.error('Uso: node app/js/numeros-principais.mjs <cidade>'); process.exit(1); }
+  console.log(JSON.stringify(numerosPrincipais(process.argv[2])));
 }

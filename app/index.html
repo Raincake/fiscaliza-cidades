@@ -74,15 +74,17 @@
 <div class="palco">
   <div class="navegacao" id="navegacao">
     <nav class="abas" role="tablist" aria-label="Limpeza urbana" data-grupo="limpeza">
+      <a role="tab" id="tab-inicio" href="#resumo" aria-controls="aba-inicio">Resumo</a>
+      <a role="tab" id="tab-fatos" href="#fatos" aria-controls="aba-fatos">Fatos</a>
+      <a role="tab" id="tab-falta" href="#falhas" aria-controls="aba-falta">O que falta</a>
+      <a role="tab" id="tab-pedir" href="#pedido" aria-controls="aba-pedir">Pedir</a>
+      <a role="tab" id="tab-comparar" href="#comparar" aria-controls="aba-comparar">Comparar</a>
+      <i class="abas__divisa" role="presentation"></i>
       <a role="tab" id="tab-dinheiro" href="#dinheiro" aria-controls="aba-dinheiro">Contratos</a>
       <a role="tab" id="tab-empresas" href="#empresas" aria-controls="aba-empresas">Empresas</a>
       <a role="tab" id="tab-taxa" href="#taxa" aria-controls="aba-taxa">Taxa do lixo</a>
       <a role="tab" id="tab-domino" href="#domino" aria-controls="aba-domino">Calculadora</a>
-      <a role="tab" id="tab-fatos" href="#fatos" aria-controls="aba-fatos">Fatos</a>
-      <a role="tab" id="tab-falta" href="#falhas" aria-controls="aba-falta">O que falta</a>
-      <a role="tab" id="tab-pedir" href="#pedido" aria-controls="aba-pedir">Pedir</a>
       <a role="tab" id="tab-mapas" href="#mapa-alagamentos" aria-controls="aba-mapas">Mapa</a>
-      <a role="tab" id="tab-inicio" href="#resumo" aria-controls="aba-inicio">Resumo</a>
       <a role="tab" id="tab-historia" href="#parte-1" aria-controls="aba-historia">História</a>
     </nav>
     <nav class="abas" role="tablist" aria-label="Compartilhar" data-grupo="compartilhar" hidden>
@@ -132,7 +134,7 @@
     <div class="aba" id="aba-compartilhar" data-aba="compartilhar" role="tabpanel" aria-labelledby="tab-imagens" hidden>
       <section class="secao" id="compartilhar" aria-labelledby="t-compartilhar"><div id="s-compartilhar"></div></section>
     </div>
-    <div class="aba" id="aba-comparar" data-aba="comparar" hidden>
+    <div class="aba" id="aba-comparar" data-aba="comparar" role="tabpanel" aria-labelledby="tab-comparar" hidden>
       <section class="secao" id="comparar" aria-labelledby="t-comparar"><div id="s-comparar"></div></section>
     </div>
     <div class="aba" id="aba-replicar" data-aba="replicar" hidden>

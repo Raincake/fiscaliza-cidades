@@ -9,6 +9,7 @@ Segurança e conforto:
 - a raiz "/" abre o index.html da raiz, que leva ao app;
 - sem cache: o navegador sempre pega o JS e o CSS mais novos;
 - erros 404 usam o 404.html da raiz, igual ao GitHub Pages;
+- /publicado/ mostra a cópia pronta para publicar (pasta _publicar), se existir, sem abrir o site público.
 """
 import http.server
 import os
@@ -18,6 +19,8 @@ from urllib.parse import unquote, urlsplit
 
 RAIZ = os.path.dirname(os.path.abspath(__file__))
 PAGINA_404 = os.path.join(RAIZ, '404.html')
+PUBLICADO = '/publicado/'
+PASTA_PUBLICADA = os.path.join(RAIZ, '_publicar')
 
 
 class Manipulador(http.server.SimpleHTTPRequestHandler):
@@ -27,8 +30,19 @@ class Manipulador(http.server.SimpleHTTPRequestHandler):
         self.send_header('Referrer-Policy', 'strict-origin-when-cross-origin')
         super().end_headers()
 
+    def translate_path(self, path):
+        caminho = urlsplit(path).path
+        if caminho.startswith(PUBLICADO):
+            resto = caminho[len(PUBLICADO) - 1:]
+            return super().translate_path(resto).replace(RAIZ, PASTA_PUBLICADA, 1)
+        return super().translate_path(path)
+
     def _proibido(self):
         caminho = unquote(urlsplit(self.path).path)
+        if caminho == PUBLICADO[:-1]:
+            caminho = PUBLICADO
+        if caminho.startswith(PUBLICADO):
+            caminho = caminho[len(PUBLICADO) - 1:]
         partes = [p for p in caminho.split('/') if p]
         return any(p.startswith(('_', '.')) for p in partes)
 

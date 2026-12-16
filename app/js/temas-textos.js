@@ -4,7 +4,7 @@
 export const TEXTOS = {
   orcamento: {
     antes: 'Quanto ', acao: 'Ver para onde foi ↓', areas: true,
-    itens: { orc_receita: 'a prefeitura arrecadou', orc_despesa_paga: 'a prefeitura pagou', orc_iptu: 'entrou de IPTU', orc_investimento_pago: 'foi pago em obras e equipamentos' },
+    itens: { orc_receita: 'entrou nos cofres da prefeitura', orc_despesa_paga: 'a prefeitura pagou das contas do próprio ano', orc_iptu: 'entrou de IPTU', orc_investimento_pago: 'foi pago em investimentos do próprio ano', orc_obras_pago: 'foi pago em obras do próprio ano' },
   },
   saneamento: {
     antes: 'Quantas casas tinham ', acao: 'Ver os outros números ↓',
@@ -12,7 +12,7 @@ export const TEXTOS = {
   },
   assistencia: {
     antes: 'Quantas famílias ', acao: 'Ver mês a mês ↓',
-    itens: { ass_familias_cadunico: 'estavam no Cadastro Único', ass_familias_bolsa: 'recebiam o Bolsa Família', ass_familias_pobreza: 'estavam na pobreza' },
+    itens: { ass_familias_cadunico: 'estavam no Cadastro Único', ass_familias_bolsa: 'recebiam o Bolsa Família', ass_familias_pobreza: 'do cadastro estavam na pobreza' },
   },
 };
 // Contratos de lixo e limpeza na pergunta "Quanto custa por ano …?". A cidade pode trocar em config.contratos_nomes.

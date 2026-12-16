@@ -37,7 +37,7 @@ Dá para começar no computador e publicar depois.
 ### Usar no computador
 1. Clique em **Code → Download ZIP** e abra a pasta.
 2. Nessa pasta, rode `python3 servidor-local.py`.
-3. Abra `http://localhost:5240/`. A tela de começo monta o pedido para a sua IA.
+3. Abra `http://localhost:5240/`. Se a porta estiver em uso, rode `python3 servidor-local.py 5241` e troque o número no endereço. A tela de começo monta o pedido para a sua IA.
 
 ## Qual IA usar
 
@@ -72,6 +72,8 @@ Ela precisa **ler e gravar os arquivos do projeto, rodar comandos e acessar a in
 | Coleta automática, boa para começar | Pesquisa guiada pela IA |
 |---|---|
 | Orçamento e contas · Saneamento e água · Assistência social | Limpeza urbana, saúde, educação, contratos, segurança, moradia e mais 9 |
+
+**Quanto gasta?** Em dois testes, configurar a cidade, coletar os 3 temas automáticos e comparar com 2 vizinhas levou de 12 a 28 minutos e de 290 a 320 mil tokens. Em outra IA, varia.
 
 A lista completa, com a fonte de cada tema, está em [docs/TEMAS.md](docs/TEMAS.md).
 

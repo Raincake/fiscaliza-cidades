@@ -3,7 +3,7 @@
 import { el, link, data, copiar, movimentoReduzido } from './util.js';
 import { selo } from './selo.js';
 import * as C from './calculo.js';
-import { tagPedido } from './tags.js';
+import { tagPedido, temPedido } from './tags.js';
 import { hero, detalhe, dobra, semDados } from './hero.js';
 import { barras } from './graficos.js';
 import { partes } from './temas.js';
@@ -141,11 +141,13 @@ function contrato(ctx, e, f) {
       el('button', { type: 'button', class: 'botao botao--pequeno', onclick: () => copiar(pedido) }, 'Copiar pedido')));
 }
 
-function registros(e) {
+function registros(ctx, e) {
+  // Só diz que a prefeitura não publicou quando há uma lacuna registrada, com prova.
+  const lacuna = ctx.falhas.find((f) => f.tema === 'empresas' && f.pedido === e.pedido && !f.resolvida_em);
   const marca = (r) => (r === 'registro' ? '!' : r === 'nada consta' ? '✓' : '…');
   return dobra('Registros públicos', 'sanções, processos e cadastro', 
     el('p', { class: 'suave' }, '“Nada consta” vale para a base consultada e para a data da consulta. Ter um registro não prova irregularidade. Processo em andamento não é condenação. Notícia não é sanção.'),
-    el('div', { class: 'linha-fonte' }, el('span', { class: 'tarja' }, el('span', {}, 'Falha documental')), el('span', {}, 'A prefeitura não publicou a verificação de integridade (Lei 14.133/2021, art. 91, §4º). Pedido: '), tagPedido(e.pedido)),
+    el('div', { class: 'linha-fonte' }, el('span', { class: 'tarja' }, el('span', {}, lacuna ? 'Falha documental' : 'Ainda sem documento')), el('span', {}, `${lacuna ? 'A prefeitura não publicou a verificação' : 'Verificação'} de integridade (Lei 14.133/2021, art. 91, §4º).${temPedido(ctx, e.pedido) ? ' Pedido: ' : ''}`), temPedido(ctx, e.pedido) ? tagPedido(e.pedido) : null),
     el('div', { class: 'emp__checagens' },
       el('dl', {},
         el('dt', {}, 'Tipo'), el('dd', {}, e.natureza),
@@ -177,7 +179,7 @@ export function empresas(ctx) {
       el('div', { class: 'emp__topo' }, el('div', {},
         el('p', { class: 'mono suave emp__cnpj' }, [e.tarjar ? '██.███.███/████-██' : e.cnpj, a ? a.situacao.toLowerCase() : null, a?.abertura ? `desde ${a.abertura.slice(0, 4)}` : null].filter(Boolean).join(' · ')),
         el('h4', { class: 'emp__nome' }, nome(e)), el('p', { class: 'suave' }, e.servico + '.')), atividades(e)),
-      blocos.get(e.id), contrato(ctx, e, f), registros(e));
+      blocos.get(e.id), contrato(ctx, e, f), registros(ctx, e));
   });
   const lista = (e) => etapas(ctx, P.get(e.id).servicos.find((s) => s.id === servico)).filter((c) => P.get(e.id).ids.has(c.id));
   function mostrar(id) {

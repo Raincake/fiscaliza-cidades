@@ -15,7 +15,7 @@ import { seloEstatico } from './selo.js';
 import * as N from './secoes-novas.js';
 import { iniciarMedicao } from './medicao.js';
 import { iniciarCidades, restaurarRolagem } from './cidades.js';
-import { carregarTemas, entrada, iniciarSeletor, paginaTema, todos, estadoVisivel, gravarURL } from './temas.js';
+import { carregarTemas, entrada, iniciarSeletor, abasTema, todos, estadoVisivel, gravarURL } from './temas.js';
 
 const params = new URLSearchParams(location.search);
 // Publicado (uma cidade por cópia): a cidade vem dos dados embutidos e o endereço fica limpo, sem ?cidade=.
@@ -62,7 +62,7 @@ function metadados(config) {
 
 function estadoInicial(ctx) {
   const chave = `fiscaliza:${cidade}`;
-  const ids = new Set(ctx.dados.map((f) => f.id));
+  const ids = new Set(ctx.dados.flatMap((f) => [f.id, f.param].filter(Boolean)));
   const etapasURL = C.etapasDaURL(params.get('e'));
   const daURL = { tema: params.get('tema'), p: C.ajustesDaURL(params), e: etapasURL ? etapasURL.join(',') || '-' : null };
   const mem = memoria.ler(chave) || {};
@@ -105,9 +105,9 @@ function placar(ctx) {
   document.getElementById('placar').replaceChildren(
     el('p', { class: 'placar__titulo' }, 'O tamanho das coisas'),
     el('ul', { class: 'placar__lista' },
-      gasto == null ? item('#falhas', 'Sem número', 'Gasto anual em contratos', 'Contratos não encontrados →', 'placar__item--ambar') : item('#contratos', C.brlCurto(gasto).replace(' milhões', ' mi'), 'Gasto anual em contratos', 'Ver contratos →'),
-      !ton ? item('#domino', 'Sem número', 'Lixo: R$ por tonelada', 'Documento não encontrado →', 'placar__item--ambar') : item('#domino', ton.numero, 'Lixo: R$ por tonelada', 'Abrir a calculadora →'),
-      item('#mapa-alagamentos', 'Sem número', 'Danos dos alagamentos', 'Lacuna, não é zero →', 'placar__item--ambar'),
+      gasto == null ? item('#falhas', 'Sem número', 'Gasto anual em contratos', S.pesquisada(ctx) ? 'Contratos não encontrados →' : 'Ainda não pesquisado →', 'placar__item--ambar') : item('#contratos', C.brlCurto(gasto).replace(' milhões', ' mi'), 'Gasto anual em contratos', 'Ver contratos →'),
+      !ton ? item('#domino', 'Sem número', 'Lixo: R$ por tonelada', S.pesquisada(ctx) ? 'Documento não encontrado →' : 'Ainda não pesquisado →', 'placar__item--ambar') : item('#domino', ton.numero, 'Lixo: R$ por tonelada', 'Abrir a calculadora →'),
+      item('#mapa-alagamentos', 'Sem número', 'Danos dos alagamentos', S.lacunaAlagamento(ctx) ? 'Lacuna, não é zero →' : 'Ainda não pesquisado →', 'placar__item--ambar'),
       item('#falhas', String(ctx.falhas.length), 'Informações sem documento', 'Ver o que falta →'),
       item('#domino', `${semNumero} de ${C.ETAPAS.length}`, 'Etapas sem números oficiais', 'Abrir a conta →'),
       item('#pedido', String(ctx.pedidos.filter((p) => /^P\d/.test(p.id)).length), 'Pedidos prontos', 'Copiar e enviar →')),
@@ -154,12 +154,14 @@ async function iniciar() {
 
   // Cartão da Limpeza urbana na entrada da cidade: a mesma soma da aba Contratos.
   const gasto = S.gastoContratos(ctx.idx), nc = (ctx.config.contratos || ['', '', '', '']).length;
-  ctx.limpeza = gasto == null ? { numero: 'Sem número', ambar: true, frase: 'Os contratos de lixo e limpeza ainda não foram encontrados.', fonte: 'Ver o que falta' } : { numero: C.brlCurto(gasto), frase: `por ano em ${nc} contratos de lixo e limpeza.`, fonte: `Soma de ${nc} contratos oficiais`, forca: 4 };
+  ctx.limpeza = gasto == null ? { numero: 'Sem número', ambar: true, frase: S.pesquisada(ctx) ? 'Os contratos de lixo e limpeza ainda não foram encontrados.' : 'Os contratos de lixo e limpeza ainda não foram pesquisados.', fonte: 'Ver o que falta' } : { numero: C.brlCurto(gasto), frase: `por ano em ${nc} contratos de lixo e limpeza.`, fonte: `Soma de ${nc} contratos oficiais`, forca: 4 };
   // Uma página por tema aberto, criada a partir de temas.json.
   const vagaTemas = document.getElementById('abas-temas');
   for (const t of todos(ctx).filter((x) => ctx.temaDados[x.id] && estadoVisivel(x) !== 'na fila')) {
     try {
-      vagaTemas.append(el('div', { class: 'aba', id: `aba-tema-${t.id}`, dataset: { aba: `tema-${t.id}` }, hidden: true }, el('section', { class: 'secao', id: `tema-${t.id}`, 'aria-labelledby': `t-tema-${t.id}` }, paginaTema(ctx, t))));
+      const { nav, paineis } = abasTema(ctx, t);
+      document.getElementById('navegacao').append(nav);
+      vagaTemas.append(...paineis);
     } catch (e) { console.error(`tema ${t.id}:`, e); }
   }
   document.addEventListener('fc:aba', (e) => { if (e.detail.modo !== 'tema') gravarURL(null); });

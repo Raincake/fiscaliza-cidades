@@ -122,7 +122,7 @@
     <div class="filtros" role="group" aria-label="Exemplo de chips"><button class="botao" aria-pressed="true" type="button">Todos os temas</button><button class="botao" aria-pressed="false" type="button">Gastos</button><button class="botao" aria-pressed="false" type="button">Lixo</button></div>
     <div class="filtros">
       <label class="campo" style="flex-basis:100%"><span>Buscar</span><input type="search" placeholder="Buscar documento ou assunto…"></label>
-      <label class="campo"><span>Órgão</span><select><option value="">Todos</option><option>Prefeitura</option><option>SICONFI (Tesouro Nacional)</option><option>TCE-SP</option></select></label>
+      <label class="campo"><span>Órgão</span><select><option value="">Todos</option><option>Prefeitura</option><option>SICONFI (Tesouro Nacional)</option><option>Tribunal de Contas do estado</option></select></label>
       <label class="campo"><span>Confiança</span><select><option value="">Todos</option><option>4 · Comprovado</option><option>3 · Oficial, mas incompleto</option><option>1 · Só falado</option></select></label>
     </div>
     <p class="regra">A lista aberta contrasta com o fundo: papel claro e texto escuro no tema escuro, o inverso no claro. O item escolhido fica em verde. Nos navegadores que aceitam lista estilizada (<code>appearance: base-select</code>) ela segue esse desenho; nos outros, fica a lista do sistema.</p>
@@ -172,7 +172,7 @@
 
   <section id="pergunta">
     <h2>Pergunta que vira filtro, detalhe e dobra</h2>
-    <p class="regra">As palavras em verde são menus. Trocar uma palavra muda número, frase, fonte e gráfico juntos. No máximo dois menus por pergunta. Âmbar quando é lacuna. Números desta página são de exemplo.</p>
+    <p class="regra">As palavras em verde são menus. Trocar uma palavra muda número, frase, fonte e gráfico juntos. No máximo dois menus por pergunta, ou três quando o período é mês e ano. As setas acima do gráfico passam para o período anterior e o próximo. Âmbar quando é lacuna. Números desta página são de exemplo.</p>
     <div id="vit-hero"></div>
   </section>
 
@@ -219,7 +219,8 @@
   import { hero, detalhe, dobra, chips } from './js/hero.js';
   import { colunas, linhas, barras, mapaAreas, aoTerLargura } from './js/graficos.js';
   const ex = { ano: '2025', v: { 2022: 10, 2023: 12, 2024: 9, 2025: 15 } };
-  const topo = hero({ id: 'ex-pergunta', kicker: 'Exemplo', frase: () => ['Quanto foi pago em ', { rotulo: 'Ano', itens: [2025, 2024, 2023, 2022].map((a) => [String(a), String(a)]), valor: ex.ano, ao: (v) => { ex.ano = v; } }, '?'],
+  const topo = hero({ id: 'ex-pergunta', kicker: 'Exemplo', frase: () => ['Quanto foi pago em ', { rotulo: 'Ano', grade: 2, itens: [2022, 2023, 2024, 2025].map((a) => [String(a), String(a)]), valor: ex.ano, ao: (v) => { ex.ano = v; } }, '?'],
+    passos: () => { const as = ['2022', '2023', '2024', '2025'], i = as.indexOf(ex.ano), ir = (a) => (a ? { nome: a, ao: () => { ex.ano = a; } } : null); return { atual: ex.ano, anterior: ir(as[i - 1]), proximo: ir(as[i + 1]) }; },
     dados: () => ({ numero: `R$ ${ex.v[ex.ano]}`, unidade: 'milhões', texto: 'Uma frase curta, com a comparação que importa.', forca: 4, fonte: { titulo: 'Exemplo de fonte oficial', url: '#regua' }, acao: ['Ver o detalhe ↓', '#ex-detalhe'] }),
     grafico: (a, p) => colunas(a, Object.entries(ex.v).map(([k, v]) => ({ p: k, v, txt: `R$ ${v} mi` })), { escolhido: ex.ano, aoEscolher: (k) => { ex.ano = k; topo.atualizar(); }, animar: p }) });
   document.getElementById('vit-hero').append(topo, detalhe('ex-detalhe', chips('Filtro', [['a', 'Valor da época'], ['b', 'Em reais de 2025']], 'a', () => {}), dobra('Dobra', 'uma linha de apoio', 'O conteúdo continua na página, atrás de um clique.')));

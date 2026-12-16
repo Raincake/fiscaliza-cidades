@@ -5,10 +5,72 @@ import { el, link, movimentoReduzido } from './util.js';
 import { selo, seloComAviso } from './selo.js';
 import { aoTerLargura } from './graficos.js';
 
+let fechaAberto = null;
+/** Palavra da pergunta que abre um menu com todas as opções à vista. Teclado: setas, Home, End, primeira letra, Enter e Esc. */
+function palavra(p, depois, fim) {
+  const escolhido = p.itens.find(([v]) => String(v) === String(p.valor)) || p.itens[0];
+  // A última palavra, a seta e o "?" andam juntos: nada cai sozinho na linha de baixo.
+  const partesT = escolhido[1].split(' '), ultima = partesT.pop(), inicio = partesT.join(' ');
+  const b = el('button', { type: 'button', class: 'troca__palavra', 'data-troca': p.rotulo, 'aria-haspopup': 'listbox', 'aria-expanded': 'false', 'aria-label': `${p.rotulo}: ${escolhido[1]}` }, ...(inicio ? [el('u', {}, inicio + ' ')] : []), el('span', { class: 'troca__fim' }, el('u', {}, ultima), el('i', { 'aria-hidden': 'true' }), fim));
+  const abrir = () => {
+    fechaAberto?.();
+    const ops = p.itens.map(([v, t, sem]) => el('button', { type: 'button', role: 'option', class: 'opcoes__item', tabindex: '-1', 'data-valor': v, 'aria-selected': String(v === escolhido[0]), disabled: !!sem, title: sem ? 'Sem dado publicado' : null, onclick: () => { fechar(); if (v === escolhido[0]) return b.focus({ preventScroll: true }); p.ao(v); b.focus({ preventScroll: true }); depois(); } }, t));
+    const vivas = ops.filter((o) => !o.disabled);
+    const painel = el('div', { class: 'opcoes' + (p.grade ? ' opcoes--grade' : ''), style: p.grade ? `--colunas:${p.grade}` : null }, el('p', { class: 'kicker', 'aria-hidden': 'true' }, p.rotulo), el('div', { role: 'listbox', 'aria-label': p.rotulo, class: 'opcoes__lista' }, ops));
+    const fora = (e) => { if (!painel.contains(e.target) && !b.contains(e.target)) fechar(); };
+    const fechar = () => { painel.remove(); b.setAttribute('aria-expanded', 'false'); document.removeEventListener('pointerdown', fora, true); removeEventListener('hashchange', fechar); if (fechaAberto === fechar) fechaAberto = null; };
+    painel.addEventListener('keydown', (e) => {
+      const i = vivas.indexOf(document.activeElement), g = p.grade || 1;
+      const todas = ops.indexOf(document.activeElement);
+      // Na grade, para cima e para baixo andam uma linha; mês sem dado é pulado.
+      const vertical = (d) => { for (let k = todas + d * g; k >= 0 && k < ops.length; k += d * g) if (!ops[k].disabled) return vivas.indexOf(ops[k]); return i; };
+      let j = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: vivas.length - 1 }[e.key];
+      if (e.key === 'ArrowDown') j = p.grade ? vertical(1) : i + 1;
+      if (e.key === 'ArrowUp') j = p.grade ? vertical(-1) : i - 1;
+      if (j === undefined && e.key.length === 1 && /\p{L}|\d/u.test(e.key)) { const q = [...vivas.slice(i + 1), ...vivas.slice(0, i + 1)].find((o) => o.textContent.toLowerCase().startsWith(e.key.toLowerCase())); if (q) j = vivas.indexOf(q); }
+      if (j !== undefined) { e.preventDefault(); e.stopPropagation(); vivas[(j + vivas.length) % vivas.length].focus(); }
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fechar(); b.focus({ preventScroll: true }); }
+      if (e.key === 'Tab') fechar();
+    });
+    b.after(painel);
+    b.setAttribute('aria-expanded', 'true');
+    // Nunca passa da margem da tela, dos dois lados.
+    const m = 16, r = painel.getBoundingClientRect(), largura = document.documentElement.clientWidth;
+    if (r.right > largura - m) painel.style.left = `${Math.max(m - r.left, largura - m - r.right)}px`;
+    if (!movimentoReduzido()) window.gsap?.from(painel, { opacity: 0, y: -8, duration: 0.35, ease: 'expo.out', clearProps: 'transform,opacity' });
+    document.addEventListener('pointerdown', fora, true);
+    addEventListener('hashchange', fechar);
+    fechaAberto = fechar;
+    (ops.find((o) => o.getAttribute('aria-selected') === 'true' && !o.disabled) || vivas[0])?.focus({ preventScroll: true });
+    const embaixo = painel.getBoundingClientRect().bottom - innerHeight + m;
+    if (embaixo > 0) scrollBy({ top: embaixo, behavior: movimentoReduzido() ? 'instant' : 'smooth' });
+  };
+  b.addEventListener('click', () => (b.getAttribute('aria-expanded') === 'true' ? fechaAberto?.() : abrir()));
+  b.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); abrir(); } });
+  return b;
+}
+
+/** Setas acima do gráfico: período anterior e próximo. Na ponta da série a seta fica apagada, sem perder o foco. */
+function passador(ler, depois) {
+  const seta = (lado, sinal) => el('button', { type: 'button', class: 'passos__seta', onclick: () => { const d = ler()?.[lado]; if (d) { d.ao(); depois(); } } }, el('span', { 'aria-hidden': 'true' }, sinal));
+  const antes = seta('anterior', '←'), adiante = seta('proximo', '→'), atual = el('span', { class: 'passos__atual' });
+  const no = el('div', { class: 'passos', role: 'group', 'aria-label': 'Trocar o período' }, antes, atual, adiante);
+  no.pintar = () => {
+    const p = ler();
+    no.hidden = !p;
+    if (!p) return;
+    atual.textContent = p.atual;
+    for (const [b, d, t] of [[antes, p.anterior, 'anterior'], [adiante, p.proximo, 'próximo']]) { b.setAttribute('aria-disabled', String(!d)); b.setAttribute('aria-label', d ? `Período ${t}: ${d.nome}` : `Não há período ${t}`); }
+  };
+  return no;
+}
+
 /**
  * cfg.id        id do título (aria-labelledby da seção)
  * cfg.kicker    nome do tema ou da aba
- * cfg.frase()   pedaços da pergunta: texto ou { rotulo, itens: [[valor, texto]], valor, ao(valor) }
+ * cfg.frase()   pedaços da pergunta: texto ou { rotulo, itens: [[valor, texto, semDado]], valor, ao(valor), grade }
+ *               grade: número de colunas do menu (meses e anos); sem ela, o menu é uma lista
+ * cfg.passos()  { atual, anterior, proximo } para as setas acima do gráfico (opcional); cada um é { nome, ao } ou null
  * cfg.dados()   { numero, unidade, texto, forca, ficha, fonte: {titulo, url}, ambar, acao: [texto, href], extra }
  * cfg.grafico(alvo, primeira)  desenha ao lado (opcional); é chamado de novo quando a largura muda
  */
@@ -16,23 +78,22 @@ export function hero(cfg) {
   const titulo = el('h2', { class: 'pergunta', id: cfg.id, tabindex: '-1' });
   const numero = el('p', { class: 'hero__numero' }), texto = el('p', { class: 'hero__texto' }), fonte = el('div', { class: 'hero__fonte' }), acao = el('a', { class: 'botao botao--primario' }), extra = el('div', { class: 'hero__extra' });
   const vaga = cfg.grafico ? el('div', { class: 'hero__grafico g' }) : null;
+  const passos = cfg.passos ? passador(cfg.passos, () => atualizar()) : null;
   const no = el('header', { class: 'hero' + (vaga ? ' hero--duplo' : '') },
     el('p', { class: 'kicker' }, cfg.kicker, cfg.aviso ? el('span', { class: 'estado-tema' }, cfg.aviso) : null),
-    titulo, el('div', { class: 'hero__corpo' }, el('div', { class: 'hero__lado' }, el('div', { 'aria-live': 'polite', 'aria-atomic': 'true' }, numero, texto), el('div', { class: 'hero__pe' }, acao, fonte), extra), vaga));
+    titulo, el('div', { class: 'hero__corpo' }, el('div', { class: 'hero__lado' }, el('div', { 'aria-live': 'polite', 'aria-atomic': 'true' }, numero, texto), el('div', { class: 'hero__pe' }, acao, fonte), extra), passos ? el('div', { class: 'hero__quadro' }, passos, vaga) : vaga));
 
   function frase() {
-    const foco = titulo.contains(document.activeElement) ? document.activeElement.getAttribute('aria-label') : null;
-    // O texto visível quebra linha como texto comum; o <select> de verdade fica por cima, invisível e com foco visível.
+    const foco = titulo.contains(document.activeElement) ? document.activeElement.dataset.troca : null;
     const pedacos = cfg.frase(), nos = [];
     pedacos.forEach((p, i) => {
       if (typeof p === 'string') { if (!(p.length < 3 && typeof pedacos[i - 1] === 'object')) nos.push(p); return; }
-      const escolhido = p.itens.find(([v]) => String(v) === String(p.valor)) || p.itens[0], fim = typeof pedacos[i + 1] === 'string' && pedacos[i + 1].length < 3 ? pedacos[i + 1] : null;
-      const s = el('select', { 'aria-label': p.rotulo }, p.itens.map(([v, t]) => el('option', { value: v, selected: v === escolhido[0] }, t)));
-      s.addEventListener('change', () => { p.ao(s.value); atualizar(); });
-      nos.push(el('span', { class: 'troca' }, el('span', { 'aria-hidden': 'true' }, el('u', {}, escolhido[1]), el('i', {})), s, fim));
+      const fim = typeof pedacos[i + 1] === 'string' && pedacos[i + 1].length < 3 ? pedacos[i + 1] : null;
+      nos.push(el('span', { class: 'troca' }, palavra(p, atualizar, fim)));
     });
     titulo.replaceChildren(...nos);
-    if (foco) [...titulo.querySelectorAll('select')].find((s) => s.getAttribute('aria-label') === foco)?.focus({ preventScroll: true });
+    if (foco) titulo.querySelector(`[data-troca="${foco}"]`)?.focus({ preventScroll: true });
+    passos?.pintar();
   }
   function atualizar({ quieto } = {}) {
     frase();

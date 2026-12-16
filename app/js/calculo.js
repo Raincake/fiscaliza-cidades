@@ -6,7 +6,8 @@ export const BLOCO = 100000; // 1 bloco de pixel = R$ 100 mil
 /** Índice de fichas por id. */
 export function indexar(dados) {
   const m = new Map();
-  for (const f of dados) m.set(f.id, f);
+  // `param`: liga uma ficha da cidade (com o nome e o ano dela) ao parâmetro da calculadora, que é igual em todas.
+  for (const f of dados) { m.set(f.id, f); if (f.param) m.set(f.param, f); }
   return m;
 }
 
@@ -93,11 +94,21 @@ export const ETAPAS = [
   { id: 'e7', n: 7, nome: 'Saúde', params: [], semPreco: true, pedido: 'P6',
     formula: 'casos de leptospirose e diarreia × custo SUS por caso' },
   { id: 'e8', n: 8, nome: 'Turismo (fora da soma)', params: [], semPreco: true, foraDaSoma: true, pedido: null,
-    formula: 'turistas × % que evita praia suja × gasto médio' },
-  { id: 'e9', n: 9, nome: 'Aterrar o que podia ser reciclado', params: ['reciclaveis_estudo_2017', 'param_fracao_recuperavel', 'meta_reciclagem_2027', 'destinacao_rs_t'],
+    formula: 'turistas × % que evita lugar sujo × gasto médio' },
+  { id: 'e9', n: 9, nome: 'Aterrar o que podia ser reciclado', params: ['reciclaveis_secos_mes', 'param_fracao_recuperavel', 'meta_reciclagem_ano', 'destinacao_rs_t'],
     formula: 'máx(0, recicláveis secos por mês × 12 × parte recuperável − meta de reciclagem) × R$ por tonelada de destinação',
-    conta: (v) => Math.max(0, v.reciclaveis_estudo_2017 * 12 * v.param_fracao_recuperavel - v.meta_reciclagem_2027) * v.destinacao_rs_t },
+    conta: (v) => Math.max(0, v.reciclaveis_secos_mes * 12 * v.param_fracao_recuperavel - v.meta_reciclagem_ano) * v.destinacao_rs_t },
 ];
+
+/** Fichas com o ano no id (ex.: defesa_civil_pago_2025), do ano mais antigo ao mais novo. Nenhum ano fica escrito no código. */
+export const porAno = (idx, prefixo) => [...idx.values()].filter((f) => f.id.startsWith(prefixo + '_') && /^\d{4}$/.test(f.id.slice(prefixo.length + 1)) && Number.isFinite(f.valor))
+  .map((f) => ({ ano: f.id.slice(-4), f })).sort((a, b) => a.ano - b.ano);
+/** Comunicação ÷ Defesa Civil, ano a ano. Só vale se o ano mais novo das duas contas for o mesmo. */
+export function razoes(idx) {
+  const com = porAno(idx, 'comunicacao_pago'), dc = porAno(idx, 'defesa_civil_pago').filter((x) => x.f.valor > 0);
+  if (!com.length || com.at(-1).ano !== dc.at(-1)?.ano) return null;
+  return dc.filter((d) => com.some((c) => c.ano === d.ano)).map((d) => { const c = com.find((x) => x.ano === d.ano).f; return { ano: d.ano, com: c, dc: d.f, razao: Math.round(razao(c.valor, d.f.valor)) }; }).slice(-4);
+}
 
 /** Só entra sozinho na conta o dado da própria cidade. Preço de referência de outro lugar (ex.: SIURB, de São Paulo)
  *  e premissa do projeto não contam: viram simulação, que a pessoa preenche na calculadora (regra de 2026-11-24). */

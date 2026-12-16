@@ -8,7 +8,7 @@ Todo dado, em `cidades/<cidade>/dados.json`, tem esta ficha:
 
 ```json
 {
-  "id": "meta_reciclagem_2027",
+  "id": "meta_reciclagem_ano",
   "valor": 80,
   "unidade": "t",
   "afirmacao": "Meta de resíduos reciclados coletados em 2027",
@@ -56,7 +56,7 @@ O dado está num documento oficial (lei, contrato, empenho, ata, relatório com 
 
 ## 3. Falhas documentais
 
-Arquivo `cidades/<cidade>/falhas-documentais.json`. É uma lista do que a prefeitura **deveria documentar e não documenta**. Cada item tem a evidência (o documento que mostra a ausência) e o pedido de informação que tenta suprir a falta.
+Arquivo `cidades/<cidade>/falhas-documentais.json`. É uma lista do que a prefeitura **deveria documentar e não documenta**. Cada item tem a evidência (o documento que mostra a ausência) e o pedido de informação que tenta suprir a falta. Se a falta explica uma camada vazia do mapa, acrescente `"mapa": "ocorrencias"` ou `"mapa": "lixo_por_local"`. Sem isso, o mapa diz só "Ainda sem documento desta cidade".
 
 Exemplos comuns:
 | Falha | Evidência |
@@ -72,7 +72,7 @@ Na página, essa lista aparece como seção própria: **"O que a prefeitura não
 | Tipo | Subskill | Checagem mínima |
 |---|---|---|
 | Número de documento oficial | `verificar-fonte` | Abrir o documento, copiar o trecho, conferir unidade e período, salvar uma cópia |
-| Contrato e gasto | `panorama-gastos` | Cruzar Diário Oficial, TCE-SP (empenhos) e PNCP: o valor contratado bate com o pago? |
+| Contrato e gasto | `panorama-gastos` | Cruzar Diário Oficial, Tribunal de Contas do estado (empenhos) e PNCP: o valor contratado bate com o pago? |
 | Empresa fornecedora | `integridade-fornecedor` | Checklist de `INTEGRIDADE.md` |
 | Mutirão / registro cidadão | `verificar-mutirao` | Checklist de `MUTIROES.md` |
 | Alagamento | `alagamentos` | Fonte oficial (Defesa Civil, S2iD, CEMADEN) ou imprensa com data e local |

@@ -168,6 +168,7 @@ small { font-size: 13px; }
 .abas [role=tab]:hover { color: var(--texto); }
 .abas [role=tab][aria-selected=true] { color: var(--verde-texto); font-weight: 600; }
 .abas [role=tab][aria-selected=true]::after { transform: scaleX(1); }
+.abas__divisa { flex: none; width: 1px; height: 18px; align-self: center; margin: 0 4px; background: var(--linha); } /* comuns | próprias do tema */
 @media (min-width: 900px) { .abas { padding: 0 20px; } .abas [role=tab] { min-height: 56px; } }
 
 /* ---------- Palco: abas do tema + conteúdo, numa coluna só ---------- */

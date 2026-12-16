@@ -5,13 +5,13 @@ import { selo, seloComAviso, etiqueta, SELOS } from './selo.js';
 import * as C from './calculo.js';
 import { graficoCascata, tabelaAlt, barras } from './graficos.js';
 import { hero, detalhe, dobra, curta, semDados } from './hero.js';
-import { partes } from './temas.js';
+import { partes, todos } from './temas.js';
 import { CONTRATOS_NOMES } from './temas-textos.js';
-import { tagPedido } from './tags.js';
+import { tagPedido, temPedido } from './tags.js';
 import { botaoCompartilhar } from './compartilhar.js';
 
 // Contratos de lixo e limpeza que formam o "quanto custa". Cada cidade pode dizer os seus em config.contratos
-// (ex.: a cidade tem um contrato integrado + a coleta seletiva). Sem isso, vale a lista padrão.
+// (ex.: um contrato integrado + a coleta seletiva). Sem isso, vale a lista padrão.
 const CONTRATOS_PADRAO = ['contrato_coleta', 'contrato_destinacao', 'contrato_seletiva', 'contrato_limpeza_emergencial'];
 let CONTRATOS = CONTRATOS_PADRAO;
 export function definirContratos(lista) { CONTRATOS = Array.isArray(lista) && lista.length ? lista : CONTRATOS_PADRAO; }
@@ -31,13 +31,6 @@ const botao = (href, texto, primario) => el('a', { class: 'botao' + (primario ? 
 const pedidosProntos = (ctx) => ctx.pedidos.filter((p) => /^P\d/.test(p.id));
 const dois = (n) => String(n).padStart(2, '0');
 
-function razoes(idx) {
-  return [2022, 2023, 2024, 2025].map((a) => {
-    const com = idx.get(`comunicacao_pago_${a}`), dc = idx.get(`defesa_civil_pago_${a}`);
-    return { ano: String(a), com, dc, razao: Math.round(C.razao(com.valor, dc.valor)) };
-  });
-}
-
 export function faixa(t) {
   const span = t.max - t.min || 1;
   const pos = ((t.provavel - t.min) / span) * 100;
@@ -52,19 +45,30 @@ export function faixa(t) {
 // tenta montar; se faltar dado, mostra o que falta em vez de quebrar a página.
 export const tenta = (fn, alt = null) => { try { const v = fn(); return v === undefined ? alt : v; } catch { return alt; } };
 export const gastoContratos = (idx) => tenta(() => C.somarGasto(idx, CONTRATOS));
-export const razoesSeguras = (idx) => tenta(() => { const r = razoes(idx); return r.every((x) => Number.isFinite(x.razao)) ? r : null; });
-function parteVazia(n, kicker, proximo) {
+export const razoesSeguras = (idx) => tenta(() => C.razoes(idx));
+/** Alguém já pesquisou a limpeza urbana desta cidade? "Não encontrado" só vale para quem procurou. */
+export const pesquisada = (ctx) => {
+  const t = todos(ctx).find((x) => x.id === 'limpeza');
+  return (t && t.estado !== 'na fila') || ctx.falhas.length > 0 || ctx.dados.some((f) => f.etiqueta !== 'falta');
+};
+/** Lacuna registrada, com prova, sobre alagamentos. Sem ela, a página não diz que a prefeitura deixou de publicar. */
+export const lacunaAlagamento = (ctx) => {
+  const l = ctx.falhas.filter((f) => f.tema === 'alagamentos' && !f.resolvida_em);
+  return l.find((f) => f.pedido === 'P5') || l[0] || null;
+};
+function parteVazia(ctx, n, kicker, proximo) {
+  const ja = pesquisada(ctx);
   return el('article', { class: 'parte', id: `parte-${n}`, tabindex: '-1', hidden: true },
     el('p', { class: 'kicker' }, `${dois(n)} / 04 · ${kicker}`),
-    el('h2', {}, 'Ainda sem documento', el('br'), 'para esta parte.'),
-    el('p', { class: 'parte__texto' }, 'A coleta desta cidade ainda não encontrou os documentos oficiais deste número. Sem fonte, ele não aparece: vira pedido de informação.'),
+    el('h2', {}, ja ? 'Ainda sem documento' : 'Ainda sem pesquisa', el('br'), 'para esta parte.'),
+    el('p', { class: 'parte__texto' }, ja ? 'A coleta desta cidade ainda não encontrou os documentos oficiais deste número. Sem fonte, ele não aparece: vira pedido de informação.' : 'A limpeza urbana desta cidade ainda não foi pesquisada. O número aparece aqui quando houver documento.'),
     el('div', { class: 'parte__rodape' }, botao('#falhas', 'Ver o que falta ↗'), el('span', { class: 'parte__contagem' }, `${dois(n)} — 04`), proximo));
 }
 // Fichas que faltam numa cidade: soma só o que tem selo 4 e marca o resto como "Ainda sem documento".
 const comSelo4 = (idx, ids) => ids.map((id) => idx.get(id)).filter((f) => f && f.forca === 4 && Number.isFinite(f.valor));
 const somaSelo4 = (idx, ids) => comSelo4(idx, ids).reduce((s, f) => s + f.valor, 0);
 const semDoc = () => el('span', { class: 'tarja' }, el('span', {}, 'Ainda sem documento'));
-const segura = (n, kicker, ok, fn, proximo) => (ok ? tenta(fn, null) : null) || parteVazia(n, kicker, proximo);
+const segura = (ctx, n, kicker, ok, fn, proximo) => (ok ? tenta(fn, null) : null) || parteVazia(ctx, n, kicker, proximo);
 
 // ---------------- História: 4 partes, uma por vez ----------------
 function parte(n, kicker, titulo, corpo, fonte, secundario, proximo, partilha) {
@@ -87,13 +91,13 @@ export function historia(ctx) {
   const gasto = gastoContratos(idx);
   const fonteSoma = gasto == null ? null : { titulo: `Soma de ${CONTRATOS.length} contratos oficiais, cada um por cerca de 12 meses (Diário Oficial e PNCP)`, trecho: CONTRATOS.map((id) => `${idx.get(id).afirmacao}: ${C.brl(idx.get(id).valor)}`).join(' · '), url: '#contratos' };
   const anos = razoesSeguras(idx) || [];
-  const r25 = anos[3];
-  const antes = anos.slice(0, 3).map((a) => a.razao);
+  const r25 = anos.at(-1);
+  const antes = anos.slice(0, -1).map((a) => a.razao);
   const nPed = pedidosProntos(ctx).length;
   const [inteiro] = C.num(gasto / 1e6, 2).split(' ');
 
   return el('div', { class: 'historia' },
-    segura(1, 'Quanto custa', gasto != null, () => parte(1, 'Quanto custa', ['O lixo sai da rua.', 'A conta fica com a cidade.'], [
+    segura(ctx, 1, 'Quanto custa', gasto != null, () => parte(1, 'Quanto custa', ['O lixo sai da rua.', 'A conta fica com a cidade.'], [
       el('p', { class: 'parte__numero' }, el('span', { class: 'numero numero--gigante numero--verde' }, `R$ ${inteiro} mi`)),
       el('p', { class: 'parte__unidade' }, 'milhões por ano'),
       el('p', { class: 'parte__texto' }, CONTRATOS.length === 1 ? 'É o contrato de lixo e limpeza, com documento oficial.' : `É a soma dos ${CONTRATOS.length} contratos de lixo e limpeza, todos com documento oficial.`),
@@ -104,24 +108,24 @@ export function historia(ctx) {
       el('div', { class: 'linha-fonte' }, selo(4, null, { fonte: fonteSoma, estilo: 'segmentos' }), etiqueta('conta'))),
     botao('#contratos', 'Ver os contratos ↗'), botao('#parte-2', 'E depois da coleta? →', true), 'gasto'), botao('#parte-2', 'E depois da coleta? →', true)),
 
-    parteTonelada(idx) || parteVazia(2, 'O dominó do lixo', botao('#parte-3', 'Olhe a diferença →', true)),
+    parteTonelada(idx) || parteVazia(ctx, 2, 'O dominó do lixo', botao('#parte-3', 'Olhe a diferença →', true)),
 
-    (r25 ? null : parteFato(ctx)) || segura(3, 'O que chama atenção', !!r25, () => parte(3, 'O que chama atenção', ['Dois serviços públicos.', 'Uma diferença de tamanho.'], [
+    (r25 ? null : parteFato(ctx)) || segura(ctx, 3, 'O que chama atenção', !!r25, () => parte(3, 'O que chama atenção', ['Dois serviços públicos.', 'Uma diferença de tamanho.'], [
       el('p', { class: 'parte__numero' }, el('span', { class: 'numero numero--gigante numero--verde' }, `${r25.razao}×`)),
       el('p', { class: 'parte__unidade' }, 'mais para comunicação social'),
-      el('p', { class: 'parte__texto' }, 'Em 2025, na comparação com o valor pago à Defesa Civil.'),
-      el('p', { class: 'parte__forte' }, `Antes, a diferença era de ${Math.min(...antes)} a ${Math.max(...antes)} vezes.`),
+      el('p', { class: 'parte__texto' }, `Em ${r25.ano}, na comparação com o valor pago à Defesa Civil.`),
+      !antes.length ? null : el('p', { class: 'parte__forte' }, `Antes, a diferença era de ${Math.min(...antes)} a ${Math.max(...antes)} vezes.`),
       el('div', { class: 'comparar-barras', role: 'img', 'aria-label': `Comunicação social: ${r25.razao}. Defesa Civil: 1.` },
         el('div', {}, el('span', {}, `Comunicação social · ${C.brlCurto(r25.com.valor)}`), el('i', {})),
         el('div', {}, el('span', {}, `Defesa Civil · ${C.brlCurto(r25.dc.valor)}`), el('i', { class: 'pequena', style: `width:max(6px, ${(100 / r25.razao).toFixed(2)}%)` }))),
       tabelaAlt('valores pagos por ano (SICONFI)', ['Ano', 'Comunicação social', 'Defesa Civil', 'Vezes'], anos.map((l) => [l.ano, C.brl(l.com.valor), C.brl(l.dc.valor), `${l.razao}×`])),
-      el('p', { class: 'parte__texto' }, 'Comparar ajuda a fazer perguntas. Não prova irregularidade. Para entender, é preciso ver o que cada despesa inclui; isso é perguntado no ', pedidoLink('P5'), '.'),
+      el('p', { class: 'parte__texto' }, 'Comparar ajuda a fazer perguntas. Não prova irregularidade. Para entender, é preciso ver o que cada despesa inclui', temPedido(ctx, 'P5') ? ['; isso é perguntado no ', pedidoLink('P5')] : null, '.'),
     ], el('div', { class: 'fonte-caixa' },
-      link(r25.dc.fonte.url, 'Despesas pagas em 2025 · SICONFI (Tesouro Nacional) ↗'),
+      link(r25.dc.fonte.url, `Despesas pagas em ${r25.ano} · SICONFI (Tesouro Nacional) ↗`),
       el('div', { class: 'linha-fonte' }, selo(4, r25.dc, { estilo: 'segmentos' }), etiqueta('oficial'))),
     botao('#fatos', 'Conferir a comparação ↗'), botao('#parte-4', 'E o que não aparece? →', true), 'razao'), botao('#parte-4', 'E o que não aparece? →', true)),
 
-    parte(4, 'O que não aparece', ['Uma conta sem documento', 'ainda não tem resposta.'], [
+    segura(ctx, 4, 'O que não aparece', ctx.falhas.length > 0, () => parte(4, 'O que não aparece', ['Uma conta sem documento', 'ainda não tem resposta.'], [
       el('p', { class: 'parte__numero' }, el('span', { class: 'numero numero--gigante numero--ambar' }, String(ctx.falhas.length))),
       el('p', { class: 'parte__unidade' }, 'informações sem documentação'),
       el('p', { class: 'parte__texto' }, 'Saber o que falta também faz parte de fiscalizar.'),
@@ -130,7 +134,7 @@ export function historia(ctx) {
     ], el('div', { class: 'fonte-caixa' },
       el('a', { href: '#falhas' }, 'Mapa de lacunas · cada uma com o documento que mostra a falta ↗'),
       el('div', { class: 'linha-fonte' }, el('span', { class: 'tarja' }, el('span', {}, 'Não documentado')), el('span', {}, 'vira pedido de informação'))),
-    botao('#pedido', 'Escolher um pedido ↗'), botao('#resumo', 'Ver tudo em resumo →', true), 'lacunas'));
+    botao('#pedido', 'Escolher um pedido ↗'), botao('#resumo', 'Ver tudo em resumo →', true), 'lacunas'), botao('#resumo', 'Ver tudo em resumo →', true)));
 }
 
 // Parte 2 da História (padrão para todas as cidades): o preço documentado de recolher e destinar uma tonelada.
@@ -162,7 +166,7 @@ function parteFato(ctx) {
     el('p', { class: 'parte__numero' }, el('span', { class: 'numero numero--gigante numero--verde' }, f.numero_destaque)),
     el('p', { class: 'parte__unidade' }, f.titulo),
     el('p', { class: 'parte__texto' }, f.texto),
-    el('p', { class: 'parte__texto' }, 'Comparar ajuda a fazer perguntas. Não prova irregularidade.', f.pedido && !/pedido/i.test(f.texto) ? [' Isso é perguntado no ', pedidoLink(f.pedido), '.'] : null),
+    el('p', { class: 'parte__texto' }, 'Comparar ajuda a fazer perguntas. Não prova irregularidade.', temPedido(ctx, f.pedido) && !/pedido/i.test(f.texto) ? [' Isso é perguntado no ', pedidoLink(f.pedido), '.'] : null),
   ], el('div', { class: 'fonte-caixa' },
     link(fonte.url, `${fonte.titulo || 'Documento de origem'} ↗`),
     el('div', { class: 'linha-fonte' }, seloComAviso(f.forca ?? 4, null, { estilo: 'segmentos', fonte }), etiqueta('oficial'))),
@@ -174,9 +178,10 @@ export function resumo(ctx) {
   const { idx } = ctx;
   const ton = C.precoTonelada(idx);
   const gasto = gastoContratos(idx);
-  const r25 = (razoesSeguras(idx) || [])[3];
+  const r25 = (razoesSeguras(idx) || []).at(-1);
   const nPed = pedidosProntos(ctx).length;
-  const vazio = (kicker) => el('article', { class: 'cartao resumo-cartao' }, el('p', { class: 'tema' }, kicker), el('p', { class: 'numero numero--grande numero--ambar' }, 'Sem número'), el('p', { class: 'unidade' }, 'documento ainda não encontrado'), el('p', { class: 'suave' }, 'Sem fonte, o número não aparece.'), el('a', { class: 'ir', href: '#falhas' }, 'Ver o que falta →'));
+  const ja = pesquisada(ctx), alag = lacunaAlagamento(ctx);
+  const vazio = (kicker) => el('article', { class: 'cartao resumo-cartao' }, el('p', { class: 'tema' }, kicker), el('p', { class: 'numero numero--grande numero--ambar' }, 'Sem número'), el('p', { class: 'unidade' }, ja ? 'documento ainda não encontrado' : 'ainda não pesquisado'), el('p', { class: 'suave' }, 'Sem fonte, o número não aparece.'), el('a', { class: 'ir', href: '#falhas' }, 'Ver o que falta →'));
   const cartao = (kicker, numero, cls, unidade, linha, fonteNo, seloNo, ir, irTexto, partilha) => el('article', { class: 'cartao resumo-cartao' },
     el('div', { class: 'cartao__topo' }, el('p', { class: 'tema' }, kicker), botaoCompartilhar({ id: partilha, titulo: kicker })),
     el('p', { class: `numero ${cls}` }, numero),
@@ -191,14 +196,15 @@ export function resumo(ctx) {
         el('a', { href: '#contratos' }, 'Contratos de lixo e limpeza ↗'), selo(4, null, { compacto: true, estilo: 'segmentos', fonte: { titulo: `Soma de ${CONTRATOS.length} contratos oficiais`, url: '#contratos' } }), '#contratos', `Ver os ${CONTRATOS.length} contratos →`, 'gasto'),
       !ton ? vazio('02 / O dominó do lixo') : cartao('02 / O dominó do lixo', ton.numero, 'numero--verde', ton.unidade, 'Cada tonelada que vai parar na rua volta para essa conta.',
         link(ton.f.fonte?.url, `${ton.f.fonte?.titulo || 'Documento de origem'} ↗`), seloComAviso(ton.f.forca, ton.f, { compacto: true, estilo: 'segmentos' }), '#domino', 'Abrir a calculadora →', 'tonelada'),
-      !r25 ? vazio('03 / Diferença de tamanho') : cartao('03 / Diferença de tamanho', `${r25.razao} vezes`, '', 'comunicação social / Defesa Civil', 'Comparação de valores pagos em 2025.',
-        link(r25.dc.fonte.url, 'Despesas pagas em 2025 (SICONFI) ↗'), selo(4, r25.dc, { compacto: true, estilo: 'segmentos' }), '#fatos', 'Conferir o fato →', 'razao'),
+      !r25 ? vazio('03 / Diferença de tamanho') : cartao('03 / Diferença de tamanho', `${r25.razao} vezes`, '', 'comunicação social / Defesa Civil', `Comparação de valores pagos em ${r25.ano}.`,
+        link(r25.dc.fonte.url, `Despesas pagas em ${r25.ano} (SICONFI) ↗`), selo(4, r25.dc, { compacto: true, estilo: 'segmentos' }), '#fatos', 'Conferir o fato →', 'razao'),
       !ctx.falhas.length ? vazio('04 / O que não aparece') : cartao('04 / O que não aparece', `${ctx.falhas.length} lacunas`, 'numero--ambar', `e ${nPed} pedidos para buscar respostas`, 'Sem documento não significa sem custo.',
         el('a', { href: '#falhas' }, 'Mapa de ausências documentais ↗'), el('span', { class: 'tarja' }, el('span', {}, 'Não documentado')), '#pedido', 'Escolher um pedido →', 'lacunas')),
     el('div', { class: 'cartao cartao--ambar lacuna-zero' },
       el('strong', {}, 'SEM NÚMERO ≠ ZERO'),
       el('p', { style: 'font-size:18px' }, 'O prejuízo dos alagamentos ficou fora da estimativa.'),
-      el('p', { class: 'suave' }, 'A prefeitura não publica os danos. Para abrir essa conta: ', tagPedido('P5'))),
+      alag ? el('p', { class: 'suave' }, alag.falta, ' Prova da falta: ', link(alag.url, alag.evidencia), '.', temPedido(ctx, alag.pedido) ? [' Para abrir essa conta: ', tagPedido(alag.pedido)] : null)
+        : el('p', { class: 'suave' }, 'Os danos dos alagamentos ainda não foram pesquisados nesta cidade.')),
     el('div', { class: 'acoes' }, botao('#fatos', 'Explorar todos os dados →', true), el('a', { href: '#parte-1', class: 'suave' }, 'Quer entender antes? Voltar à história →')));
 }
 
@@ -252,7 +258,7 @@ export function fatos(ctx) {
       el('div', { class: 'acoes', style: 'margin-top:auto;padding-top:4px' },
         el('button', { type: 'button', class: 'botao botao--pequeno', onclick: () => copiar(textoCopia) }, 'Copiar texto + fontes'),
         botaoCompartilhar({ id: f.id, titulo: f.titulo }),
-        f.pedido ? el('span', { class: 'suave', style: 'font-size:13px' }, 'Pedido ', tagPedido(f.pedido)) : null)));
+        temPedido(ctx, f.pedido) ? el('span', { class: 'suave', style: 'font-size:13px' }, 'Pedido ', tagPedido(f.pedido)) : null)));
   }
   queueMicrotask(() => filtrar(estado.tema || 'todos'));
   return el('div', {},
@@ -274,14 +280,15 @@ export function taxa(ctx) {
   const contratosTaxa = comSelo4(idx, cmp.contratos || []);
   const soma = somaSelo4(idx, cmp.contratos || []);
   const dec = idx.get(cmp.declarado), rec = idx.get(cmp.receita_prevista), res = idx.get(cmp.reserva);
+  const anoRec = String(rec?.id || '').match(/(\d{4})$/)?.[1] || '';
   // Uma previsão por documento: a atual e as anteriores que ficaram no histórico da ficha.
-  const previsoes = rec ? [{ id: 'atual', nome: rec.fase === 'PLOA' ? 'o projeto do orçamento' : `a ${rec.fase || 'LDO'} 2027`, valor: rec.valor, fonte: rec.fonte, ficha: rec },
+  const previsoes = rec ? [{ id: 'atual', nome: rec.fase === 'PLOA' ? 'o projeto do orçamento' : `a ${rec.fase || 'LDO'} ${anoRec}`, valor: rec.valor, fonte: rec.fonte, ficha: rec },
     ...(rec.historico || []).filter((h) => h.fonte_curta && h.url).map((h, i) => ({ id: String(i), nome: `a ${h.fonte_curta}`, valor: h.valor, fonte: { titulo: h.fonte_curta, url: h.url } }))] : [];
   let qual = 'atual';
   const perguntaCurta = t.pergunta.split(/(?<=\?) /)[0], situacaoCurta = t.situacao.split(/(?<=[a-zç]\.) /)[0];
   const topo = hero({
     id: 't-taxa', kicker: 'Limpeza urbana / taxa do lixo',
-    frase: () => (rec ? ['Quanto a taxa do lixo deve arrecadar em 2027, segundo ', { rotulo: 'Documento', itens: previsoes.map((p) => [p.id, p.nome]), valor: qual, ao: (v) => { qual = v; } }, '?'] : [perguntaCurta]),
+    frase: () => (rec ? [`Quanto a taxa do lixo deve arrecadar${anoRec ? ` em ${anoRec}` : ''}, segundo `, { rotulo: 'Documento', itens: previsoes.map((p) => [p.id, p.nome]), valor: qual, ao: (v) => { qual = v; } }, '?'] : [perguntaCurta]),
     dados: () => {
       if (!rec) return { numero: 'Sem número', ambar: true, texto: situacaoCurta, acao: ['Ver o que foi conferido ↓', '#detalhe-taxa'] };
       const p = previsoes.find((x) => x.id === qual), o = previsoes.find((x) => x.id !== qual), d = o ? (p.valor / o.valor - 1) * 100 : 0;
@@ -291,12 +298,12 @@ export function taxa(ctx) {
   return el('div', {}, topo, detalhe('detalhe-taxa',
     rec ? el('p', { class: 'intro' }, t.pergunta) : null,
     el('div', { class: 'confronto' },
-      el('div', { class: 'cartao' }, el('p', { class: 'tema' }, 'Custo declarado pela prefeitura'), ...(dec ? [el('p', { class: 'numero numero--grande' }, 'R$ ' + C.num(dec.valor / 1e6) + ' mi'), el('p', { class: 'suave' }, 'Na criação da taxa. A planilha do custo não foi publicada.'), linhaFonte(dec, null, 'sinal')] : [el('p', { class: 'numero numero--grande' }, '—'), semDoc()])),
+      el('div', { class: 'cartao' }, el('p', { class: 'tema' }, 'Custo declarado pela prefeitura'), ...(dec ? [el('p', { class: 'numero numero--grande' }, 'R$ ' + C.num(dec.valor / 1e6) + ' mi'), el('p', { class: 'suave' }, `Na criação da taxa.${ctx.falhas.some((f) => f.tema === 'taxa' && !f.resolvida_em) ? ' A planilha do custo não foi publicada.' : ''}`), linhaFonte(dec, null, 'sinal')] : [el('p', { class: 'numero numero--grande' }, '—'), semDoc()])),
       el('div', { class: 'cartao' }, el('p', { class: 'tema' }, `Soma de ${contratosTaxa.length} de ${(cmp.contratos || []).length} contratos de lixo / ano`),
         ...(contratosTaxa.length ? [el('p', { class: 'numero numero--grande' }, C.brlCurto(soma).replace(' milhões', ' mi')), el('p', { class: 'suave' }, contratosTaxa.map((f) => f.afirmacao.split(':')[0]).join(' · ')),
           el('div', { class: 'linha-fonte' }, selo(4, null, { estilo: 'sinal', fonte: { titulo: `Soma de ${contratosTaxa.length} contratos oficiais`, url: '#dinheiro', trecho: contratosTaxa.map((f) => C.brl(f.valor)).join(' + ') } }), etiqueta('conta'))] : [el('p', { class: 'numero numero--grande' }, '—'), semDoc()]))),
     el('ul', { class: 'lista-valores' },
-      el('li', {}, el('span', {}, `Receita da taxa prevista para 2027 (${rec?.fase === 'PLOA' ? 'projeto da LOA' : rec?.fase || 'LDO'})`), ...(rec ? [el('span', { class: 'v' }, C.brlCurto(rec.valor)), linhaFonte(rec, null, 'sinal'), ...(rec.historico || []).filter((h) => h.fonte_curta).map((h) => el('small', { class: 'suave' }, `Antes: ${C.brlCurto(h.valor)} (${h.fonte_curta})`))] : [semDoc()])),
+      el('li', {}, el('span', {}, rec ? `Receita da taxa prevista para ${anoRec} (${rec.fase === 'PLOA' ? 'projeto da LOA' : rec.fase || 'LDO'})` : 'Receita prevista da taxa'), ...(rec ? [el('span', { class: 'v' }, C.brlCurto(rec.valor)), linhaFonte(rec, null, 'sinal'), ...(rec.historico || []).filter((h) => h.fonte_curta).map((h) => el('small', { class: 'suave' }, `Antes: ${C.brlCurto(h.valor)} (${h.fonte_curta})`))] : [semDoc()])),
       el('li', {}, el('span', {}, res ? 'Reserva de contingência somada ao custo (art. 13)' : 'Reserva de contingência somada ao custo'), ...(res ? [el('span', { class: 'v' }, `+${res.valor}%`), linhaFonte(res, null, 'sinal')] : [semDoc()]))),
     dobra('A trajetória da cobrança', `${(t.linha_do_tempo || []).length} passos, com fonte`, (t.argumento || []).map((p) => el('p', { class: 'intro' }, p)), el('ol', { class: 'tempo' }, (t.linha_do_tempo || []).map((l) => el('li', { class: l.falha ? 'falha' : '' },
       el('time', { datetime: l.data }, data(l.data)),
@@ -308,7 +315,7 @@ export function taxa(ctx) {
       el('ul', { style: 'margin:0;padding-left:18px;display:grid;gap:8px' }, (t.lei_federal || []).map((l) => el('li', {}, l.texto, ' ', l.url ? link(l.url, 'texto da lei ↗') : null)))),
     el('p', { class: 'intro', style: 'margin-top:16px' }, t.conclusao)),
     dobra('O que cobrar antes de qualquer taxa', null, el('ol', { class: 'intro' }, (t.cobrar_antes || []).map((c) => el('li', {}, c)))),
-    el('div', { class: 'acoes' }, el('span', {}, 'Para abrir essa conta: ', tagPedido('P8', { grande: true })))));
+    temPedido(ctx, 'P8') ? el('div', { class: 'acoes' }, el('span', {}, 'Para abrir essa conta: ', tagPedido('P8', { grande: true }))) : null));
 }
 
 // ---------------- Dinheiro ----------------
@@ -322,13 +329,17 @@ export function dinheiro(ctx) {
   const { idx } = ctx;
   const gasto = somaSelo4(idx, CONTRATOS);
   const nContratos = comSelo4(idx, CONTRATOS).length;
+  const ja = pesquisada(ctx);
+  // O ano que vale é o último fechado em comum: o de Comparar ou o mais novo das fichas pagas.
+  const anoPago = C.porAno(idx, 'area_total_pago').at(-1)?.ano || C.porAno(idx, 'comunicacao_pago').at(-1)?.ano || C.porAno(idx, 'defesa_civil_pago').at(-1)?.ano;
+  const doAno = (prefixo, nome, sub, cor = '') => { const l = C.porAno(idx, prefixo), x = (/_(pago|pncp)$/.test(prefixo) && l.find((y) => y.ano === anoPago)) || l.at(-1); return { id: x?.f.id, nome, sub: x ? sub(x.ano) : '', cor }; };
   const itens = [
-    { id: 'defesa_civil_pago_2025', nome: 'Defesa Civil', sub: 'pago em 2025', cor: 'ambar' },
-    { id: 'drenagem_ldo_2027', nome: 'Drenagem', sub: 'previsto na LDO 2027', cor: 'verde' },
+    doAno('defesa_civil_pago', 'Defesa Civil', (a) => `pago em ${a}`, 'ambar'),
+    doAno('drenagem_ldo', 'Drenagem', (a) => `previsto na LDO ${a}`, 'verde'),
     { id: 'contrato_seletiva', nome: 'Coleta seletiva', sub: 'contrato, 12 meses', cor: 'verde' },
-    { id: 'shows_pncp_2025', nome: 'Shows (contratos no PNCP)', sub: '2025', cor: '' },
-    { id: 'publicidade_pago_2025', nome: 'Agência de publicidade', sub: 'pago em 2025 (TCE-SP)', cor: '' },
-    { id: 'comunicacao_pago_2025', nome: 'Comunicação social', sub: 'pago em 2025 (SICONFI)', cor: '' },
+    doAno('shows_pncp', 'Shows (contratos no PNCP)', (a) => a),
+    doAno('publicidade_pago', 'Agência de publicidade', (a) => `pago em ${a}`),
+    doAno('comunicacao_pago', 'Comunicação social', (a) => `pago em ${a} (SICONFI)`),
   ];
   const lista = el('ul', { class: 'blocos-lista' }, itens.map((it) => {
     const f = idx.get(it.id);
@@ -343,8 +354,10 @@ export function dinheiro(ctx) {
       linhaFonte(f, null, 'segmentos'), grade);
   }));
   const areas = ['total', 'educacao', 'saude', 'urbanismo', 'servicos_urbanos', 'administracao', 'seguranca', 'cultura', 'turismo', 'saneamento']
-    .map((a) => idx.get(`area_${a}_pago_2025`)).filter(Boolean);
-  const dl26 = idx.get('drenagem_ldo_2026'), dloa = idx.get('drenagem_loa_2026'), dl27 = idx.get('drenagem_ldo_2027'), dploa27 = idx.get('drenagem_ploa_2027');
+    .map((a) => idx.get(`area_${a}_pago_${anoPago}`)).filter(Boolean);
+  // Drenagem: cada documento que a cidade tem, em ordem de ano. O pago fecha o ano mais antigo da lista.
+  const passosD = ['ldo', 'loa', 'ploa'].flatMap((d, i) => C.porAno(idx, `drenagem_${d}`).map((x) => ({ ...x, i, rot: `${d === 'ldo' ? 'LDO' : 'LOA'} ${x.ano} · ${['meta', 'orçamento', 'projeto'][i]}` }))).sort((a, b) => a.ano - b.ano || a.i - b.i);
+  const anoD = passosD[0]?.ano, pagoD = C.porAno(idx, 'drenagem_pago').find((x) => x.ano === anoD);
   const cs = comSelo4(idx, CONTRATOS).sort((a, b) => b.valor - a.valor);
   const nomeC = (f) => ctx.config.contratos_nomes?.[f.id] || CONTRATOS_NOMES[f.id] || f.afirmacao.split(/[:(,]/)[0].trim().toLowerCase();
   let qual = '';
@@ -353,7 +366,7 @@ export function dinheiro(ctx) {
     frase: () => ['Quanto custa por ano ', { rotulo: 'Contrato', itens: [['', 'cuidar do lixo e da limpeza'], ...cs.map((f) => [f.id, nomeC(f)])], valor: qual, ao: (v) => { qual = v; } }, '?'],
     dados: () => {
       const f = cs.find((x) => x.id === qual);
-      if (!cs.length) return { numero: 'Sem número', ambar: true, texto: 'Os contratos desta cidade ainda não foram encontrados.', acao: ['Ver o que falta →', '#falhas'] };
+      if (!cs.length) return { numero: 'Sem número', ambar: true, texto: pesquisada(ctx) ? 'Os contratos desta cidade ainda não foram encontrados.' : 'Os contratos desta cidade ainda não foram pesquisados.', acao: ['Ver o que falta →', '#falhas'] };
       if (f) return { ...partes(f.valor), texto: `É ${C.num((f.valor / gasto) * 100)}% do que a cidade contrata em lixo e limpeza. Vale de ${f.periodo.replace(' a ', ' até ')}.`, forca: f.forca, ficha: f, fonte: { titulo: f.fonte.titulo.split(' (')[0].replace(/ · /g, ', '), url: f.fonte.url }, acao: ['Ver cada contrato ↓', '#contratos'] };
       const faltam = CONTRATOS.length - nContratos;
       return { ...partes(gasto), texto: `São ${nContratos} contratos, ${C.brlCurto(gasto / 365)} por dia. É o valor contratado, não o pago.${faltam ? ` Faltam documentos de ${faltam}.` : ''}`, forca: 4, fonte: { titulo: `Soma de ${nContratos} contratos oficiais`, url: '#contratos' }, acao: ['Ver cada contrato ↓', '#contratos'] };
@@ -367,32 +380,30 @@ export function dinheiro(ctx) {
     el('h3', { class: 'subtitulo' }, 'Os contratos, do maior para o menor'),
     el('p', { class: 'intro' }, 'São valores contratados. O valor pago por contrato ainda não está somado nesta página.'),
     listaContratos(idx),
-    dobra('Comparar sem esconder a escala', 'blocos de R$ 100 mil',
+    !ja ? el('p', { class: 'cartao cartao--ambar' }, 'A limpeza urbana desta cidade ainda não foi pesquisada.') : dobra('Comparar sem esconder a escala', 'blocos de R$ 100 mil',
     el('p', { class: 'intro' }, 'Cada bloco vale R$ 100 mil. Toque nos blocos para abrir o documento de origem.'),
     el('p', { class: 'legenda-bloco' }, el('i', { 'aria-hidden': 'true' }), '= R$ 100 mil · bloco em xadrez = parte de um bloco'),
     lista,
-    tabelaAlt('valores dos blocos', ['Item', 'Valor', 'Blocos'], itens.map((it) => { const f = idx.get(it.id); return f && Number.isFinite(f.valor) ? [`${it.nome} (${it.sub})`, C.brl(f.valor), C.num(f.valor / C.BLOCO, 1)] : [`${it.nome} (${it.sub})`, 'Ainda sem documento', '—']; }))),
-    dobra('Drenagem: seguir cada passo', 'previsto, aprovado, pago',
+    tabelaAlt('valores dos blocos', ['Item', 'Valor', 'Blocos'], itens.map((it) => { const f = idx.get(it.id); return f && Number.isFinite(f.valor) ? [`${it.nome} (${it.sub})`, C.brl(f.valor), C.num(f.valor / C.BLOCO, 1)] : [it.nome, 'Ainda sem documento', '—']; }))),
+    !passosD.length ? null : dobra('Drenagem: seguir cada passo', 'previsto, aprovado, pago',
     el('p', { class: 'intro' }, 'Previsto → aprovado → pago. LDO e LOA são intenção; o que importa é o que foi pago.'),
     el('div', { class: 'cadeia' },
-      passo('LDO 2026 · meta', dl26),
-      passo('LOA 2026 · orçamento', dloa),
-      el('div', { class: 'falta' }, el('span', { class: 'tema' }, 'Pago em 2026'), el('strong', {}, 'ainda não levantado'), el('p', { style: 'font-size:13px;margin:0', class: 'suave' }, 'Vem pelos empenhos do TCE-SP e pelo ', pedidoLink('P4'), '.')),
-      passo('LDO 2027 · meta', dl27),
-      dploa27 ? passo('LOA 2027 · projeto', dploa27) : null),
+      passosD.filter((x) => x.ano === anoD).map((x) => passo(x.rot, x.f)),
+      pagoD ? passo(`Pago em ${anoD}`, pagoD.f) : el('div', { class: 'falta' }, el('span', { class: 'tema' }, `Pago em ${anoD}`), el('strong', {}, 'ainda não levantado'), el('p', { style: 'font-size:13px;margin:0', class: 'suave' }, 'Vem pelos empenhos do Tribunal de Contas', temPedido(ctx, 'P4') ? [' e pelo ', pedidoLink('P4')] : null, '.')),
+      passosD.filter((x) => x.ano !== anoD).map((x) => passo(x.rot, x.f))),
     el('p', { class: 'intro' }, 'Diferença grande entre previsto e pago é pergunta, não acusação.')),
-    dobra('Despesa paga por área em 2025', 'resumo; a divisão completa está em Orçamento e contas',
+    !areas.length ? null : dobra(`Despesa paga por área em ${anoPago}`, 'resumo; a divisão completa está em Orçamento e contas',
     el('div', { class: 'rolar-x' }, el('table', {},
-      el('thead', {}, el('tr', {}, el('th', {}, 'Área'), el('th', { class: 'n' }, 'Pago em 2025'), el('th', {}, 'Confiança'))),
+      el('thead', {}, el('tr', {}, el('th', {}, 'Área'), el('th', { class: 'n' }, `Pago em ${anoPago}`), el('th', {}, 'Confiança'))),
       el('tbody', {}, areas.map((f) => el('tr', {}, el('td', {}, f.area), el('td', { class: 'n' }, C.brlCurto(f.valor)), el('td', {}, selo(4, f, { compacto: true, estilo: 'segmentos' }))))))),
     ctx.config.notas?.dinheiro_areas ? el('p', { class: 'intro', style: 'margin-top:12px' }, ctx.config.notas.dinheiro_areas, ' ', el('a', { href: '#falhas' }, 'falha documental'), '.') : null),
-    dobra('O que dá para fazer', '4 propostas',
+    !ja ? null : dobra('O que dá para fazer', '4 propostas',
     el('ul', { class: 'intro', style: 'display:grid;gap:6px' },
-      el('li', {}, 'Mais lixeiras e ecopontos na orla, com lixeira extra na temporada.'),
+      el('li', {}, ctx.config.propostas?.lixeiras || 'Mais lixeiras e ecopontos nos lugares de maior movimento.'),
       el('li', {}, 'Cesto ou grade retentora removível na boca de lobo: quando uma boca for aberta para reparo, instalar um dispositivo que permita limpar sem quebrar.'),
       el('li', {}, 'Plano público de manutenção das galerias antes do verão.'),
       el('li', {}, 'Coleta seletiva porta a porta com cooperativas, com meta compatível com a média nacional.')),
-    el('p', { class: 'suave', style: 'font-size:14px' }, 'O custo de cada proposta ainda não está documentado: ele é pedido no ', pedidoLink('P4'), ' (item 5).'))));
+    el('p', { class: 'suave', style: 'font-size:14px' }, 'O custo de cada proposta ainda não está documentado', temPedido(ctx, 'P4') ? [': ele é pedido no ', pedidoLink('P4'), ' (item 5)'] : null, '.'))));
 }
 
 // ---------------- Dominó: calculadora ----------------
@@ -479,9 +490,10 @@ export function domino(ctx) {
   const semNumero = C.ETAPAS.filter((e) => !C.ligadaPorPadrao(e, idx)).length;
 
   function textoEstado(e, ligada) {
-    if (e.semPreco) return e.foraDaSoma ? 'Sem número · fora da conta por regra' : 'Sem número · a prefeitura não publica';
+    if (e.semPreco) return e.foraDaSoma ? 'Sem número · fora da conta por regra' : `Sem número · ${ctx.falhas.some((f) => f.pedido === e.pedido && !f.resolvida_em) ? 'a prefeitura não publica' : 'ainda sem documento'}`;
     if (ligada) return 'Ligada · entra na conta';
-    return e.params.some((id) => C.ehFalta(idx.get(id))) ? 'Desligada · a prefeitura não documenta' : 'Desligada · fora da conta';
+    const faltam = e.params.filter((id) => C.ehFalta(idx.get(id)));
+    return !faltam.length ? 'Desligada · fora da conta' : faltam.some((id) => idx.get(id)?.etiqueta === 'falta') ? 'Desligada · a prefeitura não documenta' : 'Desligada · ainda sem documento';
   }
 
   function recalcular() {
@@ -573,7 +585,7 @@ export function domino(ctx) {
           passos.length ? el('div', { class: 'passos-lado' }, passos.sort((a, b) => (b.dataset.preco === 'true') - (a.dataset.preco === 'true'))) : null,
           inter ? el('label', { class: 'interruptor' }, inter, el('span', { class: 'interruptor__trilho', 'aria-hidden': 'true' }), el('span', { class: 'visualmente-oculto' }, 'Ligar ou desligar')) : null),
         e.semPreco
-          ? el('div', { class: 'linha-fonte' }, el('span', { class: 'tarja' }, el('span', {}, 'Não documentado')), e.pedido ? el('span', {}, 'Para ter este número: ', pedidoLink(e.pedido)) : el('span', {}, 'Fica fora da soma mesmo com dados.'))
+          ? el('div', { class: 'linha-fonte' }, pesquisada(ctx) ? el('span', { class: 'tarja' }, el('span', {}, 'Não documentado')) : semDoc(), temPedido(ctx, e.pedido) ? el('span', {}, 'Para ter este número: ', pedidoLink(e.pedido)) : e.foraDaSoma ? el('span', {}, 'Fica fora da soma mesmo com dados.') : null)
           : out,
         documentados.length ? el('details', {}, el('summary', {}, `Ver de onde vêm os outros números (${documentados.length})`), documentados) : null));
     linhas[e.id] = li;
@@ -604,12 +616,12 @@ export function domino(ctx) {
   return el('div', {},
     topo,
     detalhe('detalhe-domino',
-    el('p', { style: 'font-size:20px;font-weight:500' }, 'Um problema puxa o próximo: teste números e veja quanto a cidade poderia economizar.'),
+    el('p', { style: 'font-size:20px;font-weight:500' }, 'Um problema puxa o próximo: teste números e veja o tamanho da conta.'),
     dobra('Para que serve e como usar', 'em 3 passos', el('div', { class: 'para-que' },
       el('div', { class: 'cartao' },
         el('p', { class: 'tema' }, 'Para que serve'),
-        el('p', { style: 'font-size:17px' }, 'Esta calculadora estima quanto a cidade poderia economizar por ano se menos lixo chegasse às bocas de lobo.'),
-        el('p', { class: 'suave' }, 'Não é gasto da prefeitura e não recebe documentos: é uma conta aberta. Você testa números e vê o resultado mudar na hora. Os números que a prefeitura não publica começam vazios.')),
+        el('p', { style: 'font-size:17px' }, 'Esta calculadora mostra quanto custaria, por ano, cada etapa do problema do lixo que chega às bocas de lobo, com os números que você testar.'),
+        el('p', { class: 'suave' }, 'Não é gasto da prefeitura e não recebe documentos: é uma conta aberta. Você testa números e vê o resultado mudar na hora. Os números sem documento começam vazios.')),
       el('div', { class: 'cartao' },
         el('p', { class: 'tema' }, 'Como usar'),
         el('ol', { class: 'passos-uso' },
@@ -628,12 +640,12 @@ export function domino(ctx) {
 
 // ---------------- O que falta: contador de/para ----------------
 export function falhas(ctx) {
-  if (!ctx.falhas.length) return semDados('t-falhas', 'Limpeza urbana / o que falta', 'Nenhuma lacuna registrada ainda. Isso não quer dizer que a prefeitura documenta tudo: a pesquisa desta cidade não começou.');
+  if (!ctx.falhas.length) return semDados('t-falhas', 'Limpeza urbana / o que falta', `Nenhuma lacuna registrada ainda. Isso não quer dizer que a prefeitura documenta tudo${pesquisada(ctx) ? '' : ': a pesquisa desta cidade não começou'}.`);
   const pedidos = Object.fromEntries(ctx.pedidos.map((p) => [p.id, p]));
   const total = ctx.falhas.length;
   const fechadas = ctx.falhas.filter((f) => f.resolvida_em).length;
   const abertas = total - fechadas;
-  const destaque = ctx.falhas.find((f) => f.pedido === 'P5') || ctx.falhas[0];
+  const destaque = lacunaAlagamento(ctx);
   const temasF = [...new Set(ctx.falhas.map((f) => f.tema))];
   let temaF = '';
   const doTema = () => ctx.falhas.filter((f) => !f.resolvida_em && (!temaF || f.tema === temaF));
@@ -652,12 +664,12 @@ export function falhas(ctx) {
     curta(el('ul', { class: 'lista-clicavel', id: 'lista-lacunas', tabindex: '-1' }, ctx.falhas.map((f, i) => {
       const p = pedidos[f.pedido];
       return el('li', { class: 'lacuna', id: `falha-${f.id}` },
-        el('a', { href: `#pedido-${f.pedido}` },
+        el('a', { href: p ? `#pedido-${f.pedido}` : '#pedido' },
           el('span', { class: 'n' }, dois(i + 1)),
           el('span', {},
             el('span', { class: 'titulo' }, f.falta),
-            el('span', { class: 'de-para' }, el('b', {}, 'hoje: não documentado'), el('span', { 'aria-hidden': 'true' }, '→'), el('em', {}, `precisa: resposta ao pedido${p ? ` “${p.titulo}”` : ''}, enviada à IA`))),
-          el('span', { class: 'seta' }, tagPedido(f.pedido, { link: false }))),
+            el('span', { class: 'de-para' }, el('b', {}, 'hoje: não documentado'), el('span', { 'aria-hidden': 'true' }, '→'), el('em', {}, p ? `precisa: resposta ao pedido “${p.titulo}”, enviada à IA` : 'precisa: um pedido, ainda não escrito'))),
+          el('span', { class: 'seta' }, p ? tagPedido(f.pedido, { link: false }) : 'Pedir →')),
         el('p', { class: 'linha-fonte', style: 'padding:6px 16px 0 56px' }, 'Prova da falta: ', link(f.url, f.evidencia)));
     })), 6, 'Mostrar todas as lacunas'),
     dobra('Como uma lacuna fecha', 'peça, guarde e envie a resposta',
@@ -678,17 +690,17 @@ export function falhas(ctx) {
       el('p', { style: 'font-size:20px;font-weight:500' }, 'Recebeu a resposta? Envie o documento para a IA atualizar.'),
       el('p', { class: 'suave' }, 'Sem esse envio, a lacuna continua aberta aqui, mesmo que a prefeitura tenha respondido. A IA confere a origem, tarja dados pessoais, cataloga o documento e atualiza o número desta página.'),
       el('div', { class: 'acoes', style: 'margin-top:4px' }, botao('#ajuda/documentos', 'Como enviar o documento →', true), botao('#replicar', 'Tem a sua própria cópia? Use a sua IA')))),
-    el('div', { class: 'cartao cartao--ambar', style: 'margin-top:24px' },
+    destaque ? el('div', { class: 'cartao cartao--ambar', style: 'margin-top:24px' },
       el('p', { class: 'tema', style: 'color:var(--ambar)' }, 'Sem número para o prejuízo dos alagamentos'),
       el('p', { style: 'font-size:17px' }, destaque.falta),
       el('p', { class: 'suave' }, 'O que falta: danos, locais, datas e custo de cada ocorrência. Prova da falta: ', link(destaque.url, destaque.evidencia), '.'),
-      el('div', { class: 'acoes', style: 'margin-top:4px' }, botao('#pedido-P5', 'Abrir o pedido de danos →', true), botao('#cobertura', 'Ver cobertura por tema →'))),
+      el('div', { class: 'acoes', style: 'margin-top:4px' }, temPedido(ctx, 'P5') ? botao('#pedido-P5', 'Abrir o pedido de danos →', true) : null, botao('#cobertura', 'Ver cobertura por tema →'))) : null,
     dobra('O que a calculadora espera', `${params.length} números`, el('p', { class: 'intro' }, 'Estes números deixariam a calculadora do dominó completa. Quando um documento chegar, a etapa liga sozinha com o valor oficial.'),
     el('ul', { class: 'lista-clicavel' }, params.map((f, i) => el('li', {},
-      el('a', { href: f.pedido ? `#pedido-${f.pedido}` : '#pedido' },
+      el('a', { href: temPedido(ctx, f.pedido) ? `#pedido-${f.pedido}` : '#pedido' },
         el('span', { class: 'n' }, dois(i + 1)),
         el('span', {}, el('span', { class: 'titulo' }, f.afirmacao), el('span', { class: 'sub' }, `Unidade: ${f.unidade.replace('/ano', ' por ano')}`)),
-        f.pedido ? el('span', { class: 'seta' }, tagPedido(f.pedido, { link: false })) : el('span', { class: 'seta' }, 'Pedir →'))))))));
+        temPedido(ctx, f.pedido) ? el('span', { class: 'seta' }, tagPedido(f.pedido, { link: false })) : el('span', { class: 'seta' }, 'Pedir →'))))))));
 }
 
 // ---------------- O que conseguimos ver ----------------
@@ -698,13 +710,15 @@ export function cobertura(ctx) {
     const nd = ctx.dados.filter((f) => f.tema === t && f.etiqueta !== 'falta').length;
     const nfa = ctx.fatos.filter((f) => f.tema === t).length;
     const fl = ctx.falhas.filter((f) => f.tema === t);
-    const peds = [...new Set(fl.map((f) => f.pedido))];
+    const peds = [...new Set(fl.map((f) => f.pedido))].filter((p) => temPedido(ctx, p));
     const andamento = ctx.pedidos.filter((p) => p.tema === t && p.enviado_em);
+    const temModelo = peds.length > 0 || ctx.pedidos.some((p) => p.tema === t), pesquisado = nd + nfa + fl.length > 0;
+    const espera = el('span', { class: 'marca-espera', 'aria-hidden': 'true' }, '…');
     return el('tr', {},
       el('td', {}, TEMAS[t]),
-      el('td', {}, el('span', { class: 'marca-ok', 'aria-hidden': 'true' }, '✓'), `${nd} dados e ${nfa} fatos com fonte`),
-      el('td', {}, el('span', { class: 'marca-x', 'aria-hidden': 'true' }, '✕'), fl.length ? [`${fl.length} lacuna${fl.length > 1 ? 's' : ''} · `, ...peds.flatMap((p, i) => [i ? ', ' : '', pedidoLink(p)])] : 'nenhuma registrada'),
-      el('td', {}, el('span', { class: 'marca-espera', 'aria-hidden': 'true' }, '…'), andamento.length ? `${andamento.length} enviado(s)` : 'modelo pronto, não enviado'));
+      el('td', {}, nd + nfa ? [el('span', { class: 'marca-ok', 'aria-hidden': 'true' }, '✓'), `${nd} dados e ${nfa} fatos com fonte`] : [espera, pesquisado ? 'nenhum dado publicado' : 'ainda sem pesquisa']),
+      el('td', {}, !pesquisado ? 'ainda sem pesquisa' : el('span', { class: 'marca-x', 'aria-hidden': 'true' }, '✕'), !pesquisado ? null : fl.length ? [`${fl.length} lacuna${fl.length > 1 ? 's' : ''}${peds.length ? ' · ' : ''}`, ...peds.flatMap((p, i) => [i ? ', ' : '', pedidoLink(p)])] : 'nenhuma registrada'),
+      el('td', {}, el('span', { class: 'marca-espera', 'aria-hidden': 'true' }, '…'), andamento.length ? `${andamento.length} enviado(s)` : temModelo ? 'modelo pronto, não enviado' : 'ainda sem modelo'));
   });
   return el('div', {},
     cabeca('t-cobertura', 'Cobertura / o que conseguimos ver', 'O que está aberto. O que ainda falta.', 'Dado coletado, ausência comprovada e pedido enviado são situações diferentes.'),

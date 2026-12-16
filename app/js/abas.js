@@ -1,7 +1,8 @@
 // abas.js — o que aparece na tela, tudo pelo endereço (#…).
 //   Cidade    → sem # ou #cidade: um cartão por tema
 //   Tema      → #tema-orcamento, #tema-saneamento… (temas.js monta as páginas a partir de temas.json)
-//   Limpeza urbana é o tema com abas próprias; os endereços antigos continuam valendo:
+//               cada tema tem as mesmas 5 abas: Resumo, Fatos (-fatos), O que falta (-falta), Pedir (-pedir) e Comparar (-comparar)
+//   Limpeza urbana tem as 5 e mais as próprias, depois do traço; os endereços antigos continuam valendo:
 //   História  → #parte-1 … #parte-4 (uma parte por vez; sem a barra de assuntos)
 //   Em resumo → #resumo (aba Início)
 //   Explorar  → #dinheiro, #domino, #falhas, #pedido, #fatos, #taxa, #empresas e qualquer âncora dentro delas
@@ -29,8 +30,8 @@ export function iniciarAbas() {
     if (nome === 'historia') for (const p of partes) p.hidden = p.id !== (parteId || 'parte-1');
     const MODOS = { historia: 'historia', inicio: 'resumo', mapas: 'mapas', compartilhar: 'compartilhar', videos: 'compartilhar', comparar: 'comparar', replicar: 'projeto', cidade: 'cidade' };
     const modo = nome.startsWith('tema-') ? 'tema' : MODOS[nome] || 'explorar';
-    const grupo = modo === 'compartilhar' ? modo : ['explorar', 'resumo', 'mapas', 'historia'].includes(modo) ? 'limpeza' : null;
-    const tema = modo === 'tema' ? nome.slice(5) : grupo === 'limpeza' ? 'limpeza' : null;
+    const grupo = modo === 'compartilhar' ? modo : ['explorar', 'resumo', 'mapas', 'historia', 'comparar'].includes(modo) ? 'limpeza' : modo === 'tema' ? nome.replace(/-(fatos|falta|pedir|comparar)$/, '') : null;
+    const tema = modo === 'tema' ? grupo.slice(5) : grupo === 'limpeza' ? 'limpeza' : null;
     document.querySelectorAll('.abas[data-grupo]').forEach((n) => { n.hidden = n.dataset.grupo !== grupo; });
     document.dispatchEvent(new CustomEvent('fc:aba', { detail: { nome, modo, tema } }));
     document.querySelectorAll('[data-modo]').forEach((b) => {

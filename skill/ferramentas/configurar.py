@@ -3,7 +3,7 @@
 
 Uso:
   python3 skill/ferramentas/configurar.py "Cidade/UF" ["Vizinha 1/UF"] ["Vizinha 2/UF"]
-  python3 skill/ferramentas/configurar.py --vizinhas "Cidade/UF"        cidades da mesma região imediata (IBGE)
+  python3 skill/ferramentas/configurar.py --vizinhas "Cidade/UF"        cidades da região, com a população (IBGE)
   python3 skill/ferramentas/configurar.py --temas [cidade]              os temas, na ordem sugerida, com o estado
   python3 skill/ferramentas/configurar.py --base                        baixa a despesa por área (SICONFI) e monta a comparação
   python3 skill/ferramentas/configurar.py --estado <cidade> <tema> "em revisão"
@@ -112,10 +112,34 @@ def configurar(nomes):
     print('Próximo: python3 skill/ferramentas/configurar.py --base   e depois   --temas')
 
 
+def populacao(ibges):
+    """{código: (habitantes, ano)} pela estimativa mais nova do IBGE."""
+    r = {}
+    for i in range(0, len(ibges), 60):
+        u = 'https://servicodados.ibge.gov.br/api/v3/agregados/6579/periodos/-1/variaveis/9324?localidades=N6' + urllib.parse.quote(f'[{",".join(ibges[i:i + 60])}]')
+        for x in baixar(u)[0]['resultados'][0]['series']:
+            ano, v = next(iter(x['serie'].items()))
+            if str(v).isdigit():
+                r[str(x['localidade']['id'])] = (int(v), ano)
+    return r
+
+
 def vizinhas(nome):
     c = achar(nome)
-    nomes = [x['nome'] for x in municipios(c['uf']) if (x.get('regiao-imediata') or {}).get('id') == c['regiao'] and str(x['id']) != c['ibge']]
-    print(f'Mesma região imediata de {c["nome"]}/{c["uf"]}, segundo o IBGE: {", ".join(nomes) or "nenhuma"}.')
+    todas = {str(x['id']): x for x in municipios(c['uf'])}
+    regiao = [i for i, x in todas.items() if (x.get('regiao-imediata') or {}).get('id') == c['regiao'] and i != c['ibge']]
+    pop = populacao(list(todas))
+    eu = pop.get(c['ibge'])
+    if not eu:
+        raise SystemExit(f'O IBGE não trouxe a população de {c["nome"]}.')
+    n = lambda v: f'{v:,}'.replace(',', '.')
+    mostra = lambda ids: '\n'.join(f'  {todas[i]["nome"]}: {n(pop[i][0])} habitantes' for i in ids) or '  nenhuma'
+    perto = lambda i: abs(pop[i][0] / eu[0] - 1)
+    regiao = sorted([i for i in regiao if i in pop], key=perto)
+    print(f'{c["nome"]}/{c["uf"]}: {n(eu[0])} habitantes (IBGE, estimativa de {eu[1]}).\nMesma região imediata, da mais parecida para a menos:\n{mostra(regiao)}')
+    if not [i for i in regiao if 0.5 <= pop[i][0] / eu[0] <= 2]:
+        outras = sorted([i for i in pop if i in todas and i != c['ibge'] and i not in regiao], key=perto)[:6]
+        print(f'Nenhuma tem de metade ao dobro do tamanho. Parecidas no estado:\n{mostra(outras)}')
     print('A pessoa escolhe até 2, de qualquer lugar. Cidades de tamanho parecido comparam melhor.')
 
 

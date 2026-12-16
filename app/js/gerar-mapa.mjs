@@ -11,6 +11,10 @@ const pasta = join(raiz, 'cidades', cidade);
 const apis = join(pasta, 'fontes', 'apis');
 const config = JSON.parse(readFileSync(join(pasta, 'config.json'), 'utf8'));
 const ler = (nome) => (existsSync(join(apis, nome)) ? JSON.parse(readFileSync(join(apis, nome), 'utf8')) : null);
+// Camada vazia: diz o que falta só quando uma lacuna, com prova, aponta para ela ("mapa": "ocorrencias" ou "lixo_por_local" em falhas-documentais.json).
+const lista = (nome) => (existsSync(join(pasta, nome)) ? JSON.parse(readFileSync(join(pasta, nome), 'utf8')) : []);
+const falhas = lista('falhas-documentais.json').filter((f) => !f.resolvida_em), pedidos = new Set(lista('pedidos.json').map((p) => p.id));
+const vazia = (titulo, camada, pedido, falta) => ({ titulo, itens: [], falta: falta || falhas.find((f) => f.mapa === camada)?.falta || 'Ainda sem documento desta cidade.', pedido: pedidos.has(pedido) ? pedido : null });
 const dataArquivo = (nome) => (existsSync(join(apis, nome)) ? statSync(join(apis, nome)).mtime.toISOString().slice(0, 10) : null);
 
 // Drenagem mapeada no OpenStreetMap (Overpass): só elementos de drenagem com centro.
@@ -21,7 +25,7 @@ const drenagem = (osm?.elements || [])
   .map((e) => ({ lat: +e.center.lat.toFixed(5), lon: +e.center.lon.toFixed(5), tipo: e.tags.tunnel === 'culvert' ? 'bueiro' : 'vala', osm: `https://www.openstreetmap.org/${e.type}/${e.id}` }));
 
 // Pluviômetros do CEMADEN no município (acumulados no momento da cópia).
-const cem = ler('cem_getJson2_SP.json') || [];
+const cem = ler(`cem_getJson2_${config.uf}.json`) || [];
 const num = (v) => (v === '-' || v === null || v === undefined ? null : Number(v));
 const pluviometros = cem.filter((x) => String(x.codibge) === String(config.ibge)).map((x) => ({
   id: x.idestacao, nome: x.nomeestacao, acc24: num(x.acc24hr), acc72: num(x.acc72hr), leitura: x.datahoraUltimovalor,
@@ -42,11 +46,11 @@ const saida = {
     },
     pluviometros: {
       titulo: 'Pluviômetros do CEMADEN', itens: pluviometros,
-      fonte: { titulo: 'CEMADEN, pluviômetros por UF (JSON público, não é API oficial)', url: 'https://resources.cemaden.gov.br/graficos/interativo/getJson2.php?uf=SP', consultado_em: dataArquivo('cem_getJson2_SP.json') },
+      fonte: { titulo: 'CEMADEN, pluviômetros por UF (JSON público, não é API oficial)', url: 'https://resources.cemaden.gov.br/graficos/interativo/getJson2.php?uf=' + config.uf, consultado_em: dataArquivo(`cem_getJson2_${config.uf}.json`) },
     },
-    ocorrencias: { titulo: 'Ocorrências de alagamento', itens: [], falta: 'A prefeitura não publica os pontos nem as ocorrências de alagamento.', pedido: 'P5' },
-    lixo_por_local: { titulo: 'Lixo recolhido pela prefeitura, por local', itens: [], falta: 'A prefeitura não informa de onde o lixo é retirado.', pedido: 'P3' },
-    risco_oficial: { titulo: 'Áreas de risco e suscetibilidade (bases oficiais)', itens: [], falta: config.mapa?.risco_falta || 'Ainda sem documento: as camadas oficiais de risco desta cidade ainda não foram conferidas.', pedido: 'P5' },
+    ocorrencias: vazia('Ocorrências de alagamento', 'ocorrencias', 'P5'),
+    lixo_por_local: vazia('Lixo recolhido pela prefeitura, por local', 'lixo_por_local', 'P3'),
+    risco_oficial: vazia('Áreas de risco e suscetibilidade (bases oficiais)', 'risco_oficial', 'P5', config.mapa?.risco_falta || 'Ainda sem documento: as camadas oficiais de risco desta cidade ainda não foram conferidas.'),
   },
 };
 

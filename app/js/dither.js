@@ -1,7 +1,7 @@
 // dither.js — Bayer 8×8, padrões e ícones em pixel. Só interface: nunca aplicado a foto ou vídeo
 // (a camada sobre o vídeo é um desenho por cima, ver video.js).
 
-/** Matriz Bayer 8×8 normalizada (0..1), a mesma da skill dither-chuva. */
+/** Matriz Bayer 8×8 normalizada (0..1). */
 export const BAYER8 = (() => {
   const m = [];
   for (let y = 0; y < 8; y++) {

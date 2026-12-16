@@ -17,7 +17,7 @@ Também quando alguém trouxer um número diferente do que está na página.
    1. Orçamento: LDO → **projeto da LOA (PLOA)** → LOA aprovada → créditos adicionais (decretos de suplementação). O PLOA costuma ir à Câmara em outubro, e a pauta da sessão traz o PDF.
    2. Contratos: termos aditivos e prorrogações no PNCP (`/api/pncp/v1/orgaos/<cnpj>/contratos/<ano>/<seq>/termos`), extratos no Diário Oficial e licitação nova.
    3. Empresas: situação do CNPJ (minhareceita/BrasilAPI) e sanções (CEIS/CNEP).
-   4. Pagamentos: empenhos do TCE-SP dos meses mais recentes; SICONFI (DCA/RREO).
+   4. Pagamentos: empenhos no Tribunal de Contas do estado, quando ele publica, dos meses mais recentes; SICONFI (DCA/RREO).
    5. Diário Oficial: as edições publicadas depois da data `consultado_em` da ficha.
    6. IBGE (população), quando a conta for por habitante.
 4. **Classifique cada número:**

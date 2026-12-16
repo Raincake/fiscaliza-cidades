@@ -63,7 +63,7 @@ export function entrada(ctx) {
     el('p', { class: 'suave' }, 'Cada tema começa com um número e a fonte dele. Escolha um para ver o resto.'),
     ab.length ? el('div', { class: 'cartoes-tema' }, ab.map(cartao)) : el('p', { class: 'cartao cartao--ambar', style: 'margin:24px 0' }, el('span', {}, el('strong', {}, 'Ainda sem dados. '), 'Nenhum tema desta cidade foi pesquisado. Os temas aparecem aqui quando ficarem prontos. ', el('a', { href: '#replicar' }, 'Como montar a página da cidade →'))),
     fila.length ? el('p', { class: 'suave entrada__fila' }, el('strong', {}, 'Na fila, ainda sem pesquisa: '), fila.map((t) => t.nome.toLowerCase()).join(', '), '.') : null,
-    el('div', { class: 'acoes' }, el('a', { class: 'botao', href: '#parte-1' }, 'Começar pela história do lixo →'), el('a', { class: 'botao', href: '#comparar' }, 'Comparar cidades →')));
+    el('div', { class: 'acoes' }, ctx.limpeza && !ctx.limpeza.ambar ? el('a', { class: 'botao', href: '#parte-1' }, 'Começar pela história do lixo →') : null, el('a', { class: 'botao', href: '#comparar' }, 'Comparar cidades →')));
 }
 
 // ---------------- Cabeçalho: seletor de tema ----------------
@@ -150,6 +150,9 @@ export function paginaTema(ctx, t) {
       const d = (v / ant.v - 1) * 100, quando = nomeP(ant.p), infl = f.unidade === 'R$' && ipca ? (S.real ? ', já descontada a inflação' : ', sem descontar a inflação') : '';
       texto = Math.abs(d) < 1 ? `Quase igual a ${quando}${infl}.` : `${nf(Math.abs(d))}% a ${d > 0 ? 'mais' : 'menos'} que em ${quando}${infl}.`;
     } else if (!s.length) { const o = vizinhas(); if (o.length) texto = o.map((c) => `Em ${c.nome}, ${pct ? nf(c.f.valor) : valorTxt(f, c.f.valor)}`).join('. ') + '.'; } else texto = 'É o começo da série: não há período anterior para comparar.';
+    // Repasses internos: dinheiro que um órgão da prefeitura paga a outro. A pessoa precisa saber se o total conta isso.
+    const ri = f.repasses, interno = ri?.serie.find((x) => x.periodo === S.per)?.valor;
+    if (interno) texto += ` ${ri.incluidos ? 'Inclui' : 'Ficam de fora'} ${curto(corr(f, S.per, interno))} que um órgão da prefeitura paga a outro.`;
     const u = fonteDe(f);
     return { ...n, texto, forca: f.forca, ficha: { ...f, fonte: u }, fonte: u, acao: [T.acao, `#detalhe-${t.id}`] };
   }
@@ -168,9 +171,18 @@ export function paginaTema(ctx, t) {
     id: `t-tema-${t.id}`, kicker: t.nome, aviso: estadoVisivel(t) === 'em revisão' ? 'em revisão' : null, dados, grafico,
     frase: () => {
       const s = serie(), p = [T.antes, { rotulo: 'O que ver', itens: opcoes, valor: S.ind, ao: (v) => { S.ind = v; acerta(); } }];
-      if (s.length) p.push(' em ', { rotulo: 'Período', itens: [...s].reverse().map((x) => [x.p, nomeP(x.p)]), valor: S.per, ao: (v) => { S.per = v; } }, '?');
+      if (s.length && mensal()) {
+        // Mês e ano em menus separados. Mês sem dado aparece apagado; ao trocar o ano, fica o mesmo mês ou o mais perto que existe.
+        const [a, m] = S.per.split('-'), tem = new Set(s.map((x) => x.p)), doAno = (ano) => s.filter((x) => x.p.startsWith(ano)).map((x) => x.p);
+        p.push(' em ', { rotulo: `Mês de ${a}`, grade: 3, itens: MESES.map((n, i) => { const k = `${a}-${String(i + 1).padStart(2, '0')}`; return [k, n, !tem.has(k)]; }), valor: S.per, ao: (v) => { S.per = v; } },
+          ' de ', { rotulo: 'Ano', grade: 2, itens: [...new Set(s.map((x) => x.p.slice(0, 4)))].map((x) => [x, x]), valor: a, ao: (v) => { const l = doAno(v); S.per = l.includes(`${v}-${m}`) ? `${v}-${m}` : `${v}-${m}` > l.at(-1) ? l.at(-1) : l[0]; } }, '?');
+      } else if (s.length) p.push(' em ', { rotulo: 'Ano', grade: 2, itens: s.map((x) => [x.p, nomeP(x.p)]), valor: S.per, ao: (v) => { S.per = v; } }, '?');
       else p.push(ficha().periodo ? ` em ${ficha().periodo}?` : '?');
       return p;
+    },
+    passos: () => {
+      const s = serie(), i = s.findIndex((x) => x.p === S.per), ir = (x) => (x ? { nome: nomeP(x.p), ao: () => { S.per = x.p; } } : null);
+      return s.length > 1 ? { atual: nomeP(S.per), anterior: ir(s[i - 1]), proximo: ir(s[i + 1]) } : null;
     },
     aoMudar: () => { if (!topo) return; salvar(); doDetalhe.forEach((f) => f()); },
   });
@@ -215,11 +227,13 @@ export function paginaTema(ctx, t) {
     };
     aoTerLargura(alvo, pintar);
     doDetalhe.push(() => pintar());
-    partesD.push(el('div', { class: 'filtros-detalhe' }, chips('Período', [['tudo', 'Tudo'], ...anos.map((a) => [a, a])], S.ano, (v) => { S.ano = v; pintar(true); tab(); }), Object.keys(ctx.vizinhas).length ? chips('Cidades', [[true, 'As três'], [false, `Só ${nome}`]], S.tres, (v) => { S.tres = v; pintar(true); }) : null),
+    partesD.push(el('div', { class: 'filtros-detalhe' }, chips('Período', [['tudo', 'Tudo'], ...anos.map((a) => [a, a])], S.ano, (v) => { S.ano = v; pintar(true); tab(); }), Object.keys(ctx.vizinhas).length ? chips('Cidades', [[true, 'Todas'], [false, `Só ${nome}`]], S.tres, (v) => { S.tres = v; pintar(true); }) : null),
       el('section', { class: 'parte-detalhe' }, titulo, el('p', { class: 'suave' }, 'O número é da quantidade, não da parte da população: cidade maior tende a ter mais. Toque na linha para escolher o mês.'), alvo));
+    // Mês que a fonte não publicou não entra na linha: a página diz quais são.
+    const buracos = () => { const ps = serie().map((x) => x.p).filter((p) => /^\d{4}-\d{2}$/.test(p)), faltam = []; for (let [a, m] = ps[0]?.split('-').map(Number) || [0, 0], k = ps[0]; k && k < ps.at(-1); m === 12 ? (a++, m = 1) : m++, k = `${a}-${String(m).padStart(2, '0')}`) if (!ps.includes(k)) faltam.push(nomeP(k)); return faltam; };
     const n = el('section', { class: 'parte-detalhe' });
     const tab = () => { const v = vizinhas().map((c) => ({ nome: c.nome, m: new Map(serie(c.f).map((x) => [x.p, x.v])) }));
-      n.replaceChildren(el('h4', {}, 'Os números de cada mês'), tabela('Valores por mês', ['Mês', nome, ...v.map((c) => c.nome)], corta(serie()).reverse().map((x) => Object.assign([nomeP(x.p), nf(x.v), ...v.map((c) => (c.m.has(x.p) ? nf(c.m.get(x.p)) : 'não publicado'))], { marcada: x.p === S.per })))); };
+      n.replaceChildren(...[buracos().length ? el('p', { class: 'suave' }, `Sem dado publicado: ${buracos().join(', ')}. A linha passa direto por ${buracos().length === 1 ? 'esse mês' : 'esses meses'}.`) : null, el('h4', {}, 'Os números de cada mês')].filter(Boolean), tabela('Valores por mês', ['Mês', nome, ...v.map((c) => c.nome)], corta(serie()).reverse().map((x) => Object.assign([nomeP(x.p), nf(x.v), ...v.map((c) => (c.m.has(x.p) ? nf(c.m.get(x.p)) : 'não publicado'))], { marcada: x.p === S.per })))); };
     tab(); doDetalhe.push(tab);
     partesD.push(n);
   }
@@ -227,20 +241,51 @@ export function paginaTema(ctx, t) {
   const anuais = fichas.filter((f) => (f.serie || []).length > 2 && f.serie.every((s) => /^\d{4}$/.test(s.periodo)));
   if (anuais.length > 3) {
     const ps = [...new Set(anuais.flatMap((f) => f.serie.map((s) => s.periodo)))].sort();
-    partesD.push(vivo(() => [el('h4', {}, 'Ano a ano, todos os indicadores'), S.real ? el('p', { class: 'suave' }, `Valores em reais de ${fim}.`) : null, tabela('Indicadores por ano', ['Indicador', ...ps], anuais.map((f) => Object.assign([f.afirmacao.replace(/ em 20\d\d(?=[.,]|$)/, ''), ...ps.map((p) => { const s = f.serie.find((x) => x.periodo === p); return s ? valorTxt(f, corr(f, p, s.valor)) : 'sem dado'; })], { marcada: f.id === S.ind })))]));
+    partesD.push(vivo(() => [el('h4', {}, 'Ano a ano, todos os indicadores'), S.real ? el('p', { class: 'suave' }, `Valores em reais de ${fim}.`) : null, tabela('Indicadores por ano', ['Indicador', ...ps], anuais.map((f) => Object.assign([f.afirmacao.replace(/ em 20\d\d(?=[.,]|$)/, '').replace(/do orçamento de 20\d\d/, 'do orçamento de cada ano').replace(/(no fim|das despesas|pagos|arrecadou) (de|em) 20\d\d/g, (_, a, b) => `${a} ${b} cada ano`).replace(/,\s*(?=[.,]|$)/g, ''), ...ps.map((p) => { const s = f.serie.find((x) => x.periodo === p); return s ? valorTxt(f, corr(f, p, s.valor)) : 'sem dado'; })], { marcada: f.id === S.ind })))]));
   }
   const csvTema = () => baixar(`fiscaliza-cidades-${cidade}-${t.id}.csv`, [['cidade', 'indicador', 'periodo', 'valor', 'unidade', 'nivel_de_confianca', 'fonte', 'endereco'], ...fichas.flatMap((f) => (f.serie?.length ? f.serie.map((s) => [s.periodo, s.valor]) : [[f.periodo, f.valor]]).map(([p, v]) => [nome, f.afirmacao, p, String(v ?? '').replace('.', ','), f.unidade, f.forca, f.fonte.titulo, f.fonte.url]))]);
-  const todosNumeros = [tabela('Todos os números do tema', ['Indicador', 'Valor', 'Período', 'Confiança', 'Fonte'], fichas.filter((f) => f.valor !== null).map((f) => [f.afirmacao, valorTxt(f, f.valor), f.periodo ? nomeP(f.periodo) : '', selo(f.forca, f, { compacto: true, estilo: 'segmentos' }), link(f.fonte.url, 'abrir ↗', { 'aria-label': `Abrir a fonte de ${f.afirmacao}` })])),
+  const todosNumeros = [tabela('Todos os números do tema', ['Indicador', 'Valor', 'Período', 'Confiança', 'Fonte'], fichas.filter((f) => f.valor !== null).map((f) => [[f.afirmacao, f.nota ? el('small', { class: 'suave', style: 'display:block' }, f.nota) : null], valorTxt(f, f.valor), f.periodo ? nomeP(f.periodo) : '', selo(f.forca, f, { compacto: true, estilo: 'segmentos' }), link(f.fonte.url, 'abrir ↗', { 'aria-label': `Abrir a fonte de ${f.afirmacao}` })])),
     el('button', { type: 'button', class: 'botao botao--pequeno', style: 'margin-top:14px', onclick: csvTema }, 'Baixar em planilha (CSV)')];
   // Já há outra tabela na tela: a lista completa com as fontes fica numa dobra.
   const temOutra = anuais.length > 3 || opcoes.some(([id]) => (fichas.find((f) => f.id === id).serie || []).length > 8);
   partesD.push(temOutra ? dobra('Todos os números, com a fonte', `${fichas.length} indicadores e planilha`, ...todosNumeros) : el('section', { class: 'parte-detalhe' }, el('h4', {}, 'Todos os números, com a fonte'), ...todosNumeros));
-  const pergunta = (p) => el('li', {}, el('p', {}, p.texto), el('p', { class: 'suave' }, `Para: ${p.orgao}. Base: ${p.base}.`),
-    el('button', { type: 'button', class: 'botao botao--pequeno', onclick: () => copiar([`À Prefeitura de ${nome}, ${p.orgao}:`, p.texto, `Base: ${p.base}.`, 'Pedido com base na Lei 12.527/2011 (Lei de Acesso à Informação).'].join('\n\n')) }, 'Copiar pergunta'));
   partesD.push(
-    X.fatos?.length ? dobra('Fatos', `${X.fatos.length}, com fonte`, el('ul', { class: 'lista-fatos' }, X.fatos.map((f) => el('li', {}, el('h5', {}, f.titulo), el('p', {}, f.texto), el('div', { class: 'linha-fonte' }, (f.fichas || []).map((id) => X.fichas.find((z) => z.id === id)).filter(Boolean).slice(0, 2).flatMap((z) => [selo(z.forca, z, { compacto: true, estilo: 'segmentos' }), link(z.fonte.url, z.fonte.titulo + ' ↗')])))))) : null,
-    X.perguntas?.length ? dobra('Perguntas para a prefeitura', `${X.perguntas.length}, prontas para copiar`, el('ul', { class: 'lista-fatos' }, X.perguntas.map(pergunta))) : null,
-    X.lacunas?.length ? dobra('O que ainda não dá para saber', `${X.lacunas.length}`, el('ul', { class: 'lista-lacunas' }, X.lacunas.map((l) => el('li', {}, l)))) : null,
     el('p', { class: 'suave nota' }, `Dados coletados em ${data(X.coletado_em)}.`));
   return el('div', {}, topo, detalhe(`detalhe-${t.id}`, ...partesD.filter(Boolean)));
+}
+
+/** As abas comuns de um tema, sempre na mesma ordem: Resumo, Fatos, O que falta, Pedir e Comparar. */
+export function abasTema(ctx, t) {
+  const X = ctx.temaDados[t.id], nome = ctx.config.nome_exibicao, base = `tema-${t.id}`;
+  const cab = (id, parte, titulo, intro) => el('header', { class: 'cabeca' }, el('p', { class: 'kicker' }, `${t.nome} / ${parte}`), el('h2', { id }, titulo), intro ? el('p', {}, intro) : null);
+  const nada = (txt) => el('p', { class: 'cartao cartao--ambar' }, txt);
+  const fontes = (ids) => el('div', { class: 'linha-fonte' }, (ids || []).map((id) => X.fichas.find((z) => z.id === id)).filter(Boolean).slice(0, 2).flatMap((z) => [selo(z.forca, z, { compacto: true, estilo: 'segmentos' }), link(z.fonte.url, z.fonte.titulo + ' ↗')]));
+  const pergunta = (p) => el('li', {}, el('p', {}, p.texto), el('p', { class: 'suave' }, `Para: ${p.orgao}. Base: ${p.base}.`),
+    el('button', { type: 'button', class: 'botao botao--pequeno', onclick: () => copiar([p.destinatario ? `${p.destinatario}:` : `À Prefeitura de ${nome}, ${p.orgao}:`, p.texto, `Base: ${p.base}.`, 'Pedido com base na Lei 12.527/2011 (Lei de Acesso à Informação).'].join('\n\n')) }, 'Copiar pergunta'));
+  const comparar = () => {
+    const viz = Object.values(ctx.vizinhas).filter((c) => c.temas[t.id]);
+    const itens = Object.entries(TEXTOS[t.id]?.itens || {}).map(([id, txt]) => ({ id, txt, f: X.fichas.find((f) => f.id === id) })).filter((x) => x.f && x.f.valor !== null && viz.some((c) => c.temas[t.id][x.id]));
+    if (!itens.length) return [cab(`t-${base}-comparar`, 'comparar', 'Ainda sem cidade para comparar.'), nada(Object.keys(ctx.vizinhas).length ? 'As cidades vizinhas ainda não têm este tema pesquisado.' : 'Nenhuma vizinha foi escolhida ainda. Dá para comparar com até 2.')];
+    return [cab(`t-${base}-comparar`, 'comparar', `${nome} ao lado de ${viz.map((c) => c.nome).join(' e ')}.`, 'A mesma fonte e o mesmo período para todas. A comparação ajuda a fazer perguntas; não prova nada sozinha.'),
+      ...itens.map(({ id, txt, f }) => {
+        const p = f.serie?.at(-1)?.periodo || null;
+        const doP = (z) => (p ? z.serie?.find((s) => s.periodo === p)?.valor : z.valor) ?? null;
+        const l = [{ nome, aqui: true, v: doP(f) }, ...viz.filter((c) => c.temas[t.id][id]).map((c) => ({ nome: c.nome, v: doP(c.temas[t.id][id]) }))], max = Math.max(...l.map((c) => c.v || 0), 1);
+        return el('section', { class: 'parte-detalhe' }, el('h4', {}, `${TEXTOS[t.id].antes}${txt}${p || f.periodo ? ` em ${nomeP(p || f.periodo)}` : ''}?`),
+          barras(l.map((c) => ({ nome: c.nome, aqui: c.aqui, txt: c.v === null ? 'sem dado neste período' : valorTxt(f, c.v), pct: f.unidade === '%' ? c.v || 0 : ((c.v || 0) / max) * 100 }))), fontes([id]));
+      }),
+      el('p', { class: 'suave nota' }, 'São totais: cidade maior tende a ter mais. ', el('a', { href: '#comparar' }, 'Ver a despesa de cada área, total e por morador →'))];
+  };
+  const PARTES = [
+    ['', 'Resumo', () => paginaTema(ctx, t)],
+    ['-fatos', 'Fatos', () => [cab(`t-${base}-fatos`, 'fatos', 'O que os documentos mostram.', 'Nada aqui é acusação. Cada fato leva à fonte.'), X.fatos?.length ? el('ul', { class: 'lista-fatos' }, X.fatos.map((f) => el('li', {}, el('h5', {}, f.titulo), el('p', {}, f.texto), fontes(f.fichas)))) : nada('Nenhum fato escrito ainda para este tema.')]],
+    ['-falta', 'O que falta', () => [cab(`t-${base}-falta`, 'o que falta', 'O que ainda não dá para saber.', 'São os limites destes dados. Sem documento, o número não aparece.'), X.lacunas?.length ? el('ul', { class: 'lista-lacunas' }, X.lacunas.map((l) => el('li', {}, l))) : nada('Nenhuma lacuna registrada ainda. Isso não quer dizer que está tudo publicado.')]],
+    ['-pedir', 'Pedir', () => [cab(`t-${base}-pedir`, 'pedir', 'Pergunte a quem responde.', 'Copie a pergunta e envie pelo canal oficial de pedido de informação do órgão indicado em cada uma. Nenhuma foi enviada por esta ferramenta.'), X.perguntas?.length ? el('ul', { class: 'lista-fatos' }, X.perguntas.map(pergunta)) : nada('Nenhuma pergunta escrita ainda para este tema.'),
+      ctx.config.sic?.site_pedido ? el('p', { class: 'suave' }, `Canal da prefeitura de ${nome}: `, link(ctx.config.sic.site_pedido, ctx.config.sic.canal), '.') : null]],
+    ['-comparar', 'Comparar', comparar],
+  ];
+  return {
+    nav: el('nav', { class: 'abas', role: 'tablist', 'aria-label': t.nome, 'data-grupo': base, hidden: true }, PARTES.map(([s, rot]) => el('a', { role: 'tab', id: `tab-${base}${s}`, href: `#${base}${s}`, 'aria-controls': `aba-${base}${s}` }, rot))),
+    paineis: PARTES.map(([s, , fn]) => el('div', { class: 'aba', id: `aba-${base}${s}`, dataset: { aba: base + s }, role: 'tabpanel', 'aria-labelledby': `tab-${base}${s}`, hidden: true }, el('section', { class: 'secao', id: base + s, 'aria-labelledby': `t-${base}${s}` }, fn()))),
+  };
 }

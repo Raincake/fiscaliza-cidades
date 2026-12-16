@@ -45,7 +45,7 @@ Cada etapa tem fórmula, parâmetros e etiqueta de fonte. A página mostra a cas
 | 5 | **Alagamento — imóveis** | domicílios afetados × ⟨dano médio por domicílio⟩ × ⟨fração atribuível ao lixo⟩ | Defesa Civil (pontos e ocorrências), IBGE (domicílios), estudos de dano |
 | 6 | **Alagamento — bens públicos** | reparos de vias, equipamentos, horas extras | Defesa Civil, decretos de emergência |
 | 7 | **Saúde** | casos de leptospirose/diarreia × ⟨custo SUS por caso⟩ | DATASUS/SINAN (casos por município) |
-| 8 | **Turismo** (fora da soma padrão; aparece à parte, ligável) | turistas × ⟨% que evita praia suja⟩ × ⟨gasto médio⟩ | estudos de percepção de praia; dados de turismo municipais |
+| 8 | **Turismo** (fora da soma padrão; aparece à parte, ligável) | turistas × ⟨% que evita lugar sujo⟩ × ⟨gasto médio⟩ | estudos de percepção de praia; dados de turismo municipais |
 | 9 | **Aterro e reciclagem perdida** | t não reciclada × (⟨R$/t transbordo+aterro⟩ + ⟨valor do material⟩) | contrato de transbordo/aterro, preços de recicláveis (CEMPRE) |
 
 ### 3.1 A "fração atribuível ao lixo" (o ponto mais frágil)
@@ -71,7 +71,7 @@ As equivalências são o que vira post.
 
 
 ## 5. Planejado × executado (fiscalização de verdade)
-LDO e LOA são **intenção**. O que importa é o que foi **empenhado, liquidado e pago**. A API do TCE-SP traz cada empenho por fornecedor e mês; com ela a página mostra, por contrato e por ação (drenagem, conservação, seletiva):
+LDO e LOA são **intenção**. O que importa é o que foi **empenhado, liquidado e pago**. Quando o Tribunal de Contas do estado tem API (em SP, o TCE-SP tem), ela traz cada empenho por fornecedor e mês; com ela a página mostra, por contrato e por ação (drenagem, conservação, seletiva):
 - previsto na LDO → aprovado na LOA → pago no ano;
 - meta física (t) → realizado (t, quando o e-SIC responder).
 Diferença grande entre previsto e pago é pergunta, não acusação.

@@ -46,7 +46,7 @@ Com base na Lei 12.527/2011, solicito, para os Contratos [números], cópia das 
 | 6 | CEIS / CNEP | CSV diário: `https://dadosabertos-download.cgu.gov.br/PortalDaTransparencia/saida/ceis/AAAAMMDD_CEIS.zip` (e `/cnep/`) | CSV aberto (web com anti-robô; API com chave) | Registro vigente. Ver a **abrangência** e a data final |
 | 7 | Consulta consolidada do TCU | `https://certidoes-apf.apps.tcu.gov.br/api/rest/publico/certidoes/<cnpj>?seEmitirPDF=false` | API aberta | "Consta" em Inidôneos, CEIS ou CNEP |
 | 8 | Improbidade | CNIA/CNJ | Captcha, consulta manual | Condenação com proibição de contratar |
-| 9 | Tribunal de Contas do estado | TCE-SP apenados (captcha) · jurisprudência · notícias | Manual | Impedimento; contrato julgado irregular; licitação suspensa |
+| 9 | Tribunal de Contas do estado | Lista de punidos do tribunal (em SP, TCE-SP apenados, com captcha) · jurisprudência · notícias | Manual | Impedimento; contrato julgado irregular; licitação suspensa |
 | 10 | Execução em outros contratos | PNCP `/api/search/?q=<cnpj>&tipos_documento=contrato` · diários oficiais de outras cidades | API aberta | Rescisões, não renovação, multas, emergenciais seguidas |
 | 11 | Passivo trabalhista e fiscal | CNDT (TST), CND federal, CRF (FGTS), tribunais | Manual | Ações coletivas, depósitos em juízo, greves por atraso de salário |
 | 12 | Imprensa e Ministério Público | busca por nome e CNPJ + "paralisação", "greve", "operação", "ação civil pública" | Aberto | Operação policial, ação civil pública, paralisação de serviço essencial |

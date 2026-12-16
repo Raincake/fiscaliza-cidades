@@ -15,8 +15,8 @@ const itens = [];
 const pdfs = ls(join(fontes, 'diario-oficial')).filter((n) => n.endsWith('.pdf'));
 itens.push({ id: 'documentos', numero: pdfs.length, rotulo: 'documentos oficiais do Diário Oficial arquivados como prova', fonte: 'Diário Oficial do município' });
 
-// Registros de despesa do TCE-SP (pasta local de dados brutos, fora do repositório).
-const tce = join(raiz, '_brutos', cidade, 'tce-sp');
+// Registros de despesa do Tribunal de Contas do estado, se houver a pasta local de dados brutos (fora do repositório).
+const nomeTce = `TCE-${cfg.uf}`, tce = join(raiz, '_dados-brutos', cidade, nomeTce.toLowerCase());
 const arqTce = ls(tce).filter((n) => n.endsWith('.json'));
 if (arqTce.length) {
   let n = 0; const meses = [];
@@ -25,7 +25,7 @@ if (arqTce.length) {
     if (Array.isArray(d) && d.length) { n += d.length; meses.push(a.replace('.json', '')); }
   }
   meses.sort((a, b) => { const [ya, ma] = a.split('_').map(Number); const [yb, mb] = b.split('_').map(Number); return ya - yb || ma - mb; });
-  itens.push({ id: 'tce', numero: n, rotulo: 'registros de despesa da prefeitura analisados', fonte: 'TCE-SP, API pública', periodo: `${meses[0]} a ${meses[meses.length - 1]}`.replaceAll('_', '/') });
+  itens.push({ id: 'tce', numero: n, rotulo: 'registros de despesa da prefeitura analisados', fonte: `${nomeTce}, API pública`, periodo: `${meses[0]} a ${meses[meses.length - 1]}`.replaceAll('_', '/') });
 }
 
 const sic = ls(join(fontes, 'siconfi')).filter((n) => n.endsWith('.json'));
@@ -37,16 +37,16 @@ if (existsSync(csv)) {
   itens.push({ id: 'shows', numero: linhas, rotulo: 'contratos de shows e eventos encontrados', fonte: 'PNCP' });
 }
 
-const cem = join(fontes, 'apis', 'cem_getJson2_SP.json');
+const cem = join(fontes, 'apis', `cem_getJson2_${cfg.uf}.json`);
 if (existsSync(cem)) {
   const d = JSON.parse(readFileSync(cem, 'utf8'));
   itens.push({ id: 'pluviometros', numero: d.filter((x) => String(x.codibge) === cfg.ibge).length, rotulo: 'pluviômetros monitorados na cidade', fonte: 'CEMADEN' });
 }
 
-// Tipos de checagem de integridade: linhas da tabela do checklist em docs/INTEGRIDADE.md §5.
+// Tipos de checagem de integridade: linhas da tabela do checklist em docs/INTEGRIDADE.md.
 const integ = join(raiz, 'docs', 'INTEGRIDADE.md');
 if (existsSync(integ)) {
-  const sec = readFileSync(integ, 'utf8').split('## 5.')[1]?.split('\n## ')[0] || '';
+  const sec = readFileSync(integ, 'utf8').split(/\n## \d+\. Checklist/)[1]?.split('\n## ')[0] || '';
   itens.push({ id: 'checagens', numero: sec.split('\n').filter((l) => /^\|\s*\d+\s*\|/.test(l)).length, rotulo: 'tipos de checagem de integridade por empresa', fonte: 'Receita (dados abertos), CGU, TCU, PNCP' });
 }
 

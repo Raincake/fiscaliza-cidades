@@ -100,6 +100,7 @@ function abrirBalao(alvo, forca, ficha, fonteExtra) {
   bal.replaceChildren(...[
     el('p', {}, el('strong', {}, `${forca} · ${s.nome}. `), s.frase),
     ficha?.afirmacao ? el('p', {}, ficha.afirmacao) : null,
+    ficha?.nota ? el('p', { class: 'suave' }, ficha.nota) : null,
     f?.trecho ? el('span', { class: 'mono' }, (f.trecho_literal ? 'Trecho exato: ' : 'Trecho registrado: ') + f.trecho) : null,
     f ? el('p', { class: 'mono', style: 'background:none;padding:0' }, [f.titulo, f.publicado_em ? `publicado em ${data(f.publicado_em)}` : null, f.consultado_em ? `consultado em ${data(f.consultado_em)}` : null].filter(Boolean).join(' · ')) : null,
     el('div', { class: 'balao__acoes' },

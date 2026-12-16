@@ -15,7 +15,7 @@ Passos:
 2. Procure "acesso à informação", "SIC", "e-SIC" e "ouvidoria" no site da prefeitura.
 3. Ache o **decreto municipal** que regulamenta a LAI. Ele define prazos e instâncias de recurso, que podem ser mais curtos que os 20+10 dias da lei federal. Busque "decreto acesso à informação <cidade>" no Diário Oficial.
 4. A Câmara Municipal tem um SIC separado.
-5. Registre o canal, o decreto e os prazos em `cidades/<cidade>/canais.json`, com a fonte de cada um.
+5. Registre o canal, o decreto e os prazos em `cidades/<cidade>/config.json` (campos `canais` e `sic`), com o link de cada um.
 
 ## 2. Montar os pedidos
 - Faça um pedido por assunto e por secretaria. Peça documentos que já existem (medição, contrato, planilha), não análises.
