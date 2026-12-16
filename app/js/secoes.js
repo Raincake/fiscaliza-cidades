@@ -147,7 +147,7 @@ function parteTonelada(idx) {
     el('p', { class: 'parte__numero' }, el('span', { class: 'numero numero--gigante numero--verde' }, t.numero)),
     el('p', { class: 'parte__unidade' }, t.unidade),
     el('p', { class: 'parte__texto' }, f.afirmacao),
-    el('p', { class: 'parte__forte' }, 'Cada tonelada que vai parar na rua volta para essa conta.'),
+    el('p', { class: 'parte__forte' }, 'É o preço por tonelada da coleta somado ao do destino final.'),
     el('p', { class: 'parte__texto', style: 'margin-top:20px' }, 'Lixo → chuva → boca entupida → rua alagada. Quanto disso poderia ser evitado só se calcula na calculadora, com números da própria cidade.'),
   ], el('div', { class: 'fonte-caixa' },
     link(f.fonte?.url, `${f.fonte?.titulo || 'Documento de origem'} ↗`),
@@ -194,7 +194,7 @@ export function resumo(ctx) {
     el('div', { class: 'grade grade--2' },
       gasto == null ? vazio('01 / Quanto custa') : cartao('01 / Quanto custa', C.brlCurto(gasto).replace(' milhões', ' mi'), '', 'por ano em lixo e limpeza', `${C.brlCurto(gasto / 365)} por dia.`,
         el('a', { href: '#contratos' }, 'Contratos de lixo e limpeza ↗'), selo(4, null, { compacto: true, estilo: 'segmentos', fonte: { titulo: `Soma de ${CONTRATOS.length} contratos oficiais`, url: '#contratos' } }), '#contratos', `Ver os ${CONTRATOS.length} contratos →`, 'gasto'),
-      !ton ? vazio('02 / O dominó do lixo') : cartao('02 / O dominó do lixo', ton.numero, 'numero--verde', ton.unidade, 'Cada tonelada que vai parar na rua volta para essa conta.',
+      !ton ? vazio('02 / O dominó do lixo') : cartao('02 / O dominó do lixo', ton.numero, 'numero--verde', ton.unidade, 'É o preço por tonelada da coleta somado ao do destino final.',
         link(ton.f.fonte?.url, `${ton.f.fonte?.titulo || 'Documento de origem'} ↗`), seloComAviso(ton.f.forca, ton.f, { compacto: true, estilo: 'segmentos' }), '#domino', 'Abrir a calculadora →', 'tonelada'),
       !r25 ? vazio('03 / Diferença de tamanho') : cartao('03 / Diferença de tamanho', `${r25.razao} vezes`, '', 'comunicação social / Defesa Civil', `Comparação de valores pagos em ${r25.ano}.`,
         link(r25.dc.fonte.url, `Despesas pagas em ${r25.ano} (SICONFI) ↗`), selo(4, r25.dc, { compacto: true, estilo: 'segmentos' }), '#fatos', 'Conferir o fato →', 'razao'),
@@ -511,7 +511,7 @@ export function domino(ctx) {
       estados[e.id].textContent = textoEstado(e, on);
     }
     resultado.replaceChildren(...[
-      el('p', { class: 'tema', style: 'margin:0 0 4px' }, 'Economia possível · estimativa'),
+      el('p', { class: 'tema', style: 'margin:0 0 4px' }, 'Total da simulação · estimativa'),
       el('p', { class: 'resultado__valor' }, '≈ ' + C.brlCurto(r.total.provavel), el('small', {}, ' / ano')),
       // Faixa só quando há incerteza de verdade (um documento com mínimo e máximo). Número simulado é um valor só.
       r.total.min === r.total.max
@@ -609,7 +609,7 @@ export function domino(ctx) {
     dados: () => {
       const x = tons.find((y) => y.id === qualTon);
       if (!x) return { numero: 'Sem número', ambar: true, texto: 'O preço por tonelada desta cidade ainda não tem documento.', acao: ['Abrir a calculadora ↓', '#detalhe-domino'] };
-      return { numero: C.brl(x.f.valor).replace(/,00$/, ''), texto: 'Cada tonelada que vai parar na rua volta para essa conta.', forca: x.f.forca, ficha: x.f, fonte: { titulo: (x.f.fonte?.titulo || 'Documento de origem').replace(/ · /g, ', '), url: x.f.fonte?.url }, acao: ['Abrir a calculadora ↓', '#detalhe-domino'] };
+      return { numero: C.brl(x.f.valor).replace(/,00$/, ''), texto: 'É o preço por tonelada da coleta somado ao do destino final.', forca: x.f.forca, ficha: x.f, fonte: { titulo: (x.f.fonte?.titulo || 'Documento de origem').replace(/ · /g, ', '), url: x.f.fonte?.url }, acao: ['Abrir a calculadora ↓', '#detalhe-domino'] };
     },
   });
   queueMicrotask(recalcular);
@@ -627,7 +627,7 @@ export function domino(ctx) {
         el('ol', { class: 'passos-uso' },
           el('li', {}, 'Escolha uma etapa e use − e + para testar uma quantidade.'),
           el('li', {}, 'A etapa liga sozinha. O interruptor tira ou põe a etapa na conta.'),
-          el('li', {}, 'Veja a economia possível mudar no quadro verde. Para recomeçar, use o botão no fim.'))))),
+          el('li', {}, 'Veja a total da simulação mudar no quadro verde. Para recomeçar, use o botão no fim.'))))),
     resultado,
     el('p', { class: 'corrente' }, 'Lixo na rua → chuva → boca de lobo entupida → rua alagada'),
     el('p', { class: 'suave' }, `${semNumero} de ${C.ETAPAS.length} etapas sem números oficiais. Sem documento, não há valor automático. `, el('a', { href: '#falhas' }, 'Veja o que falta para completar →')),

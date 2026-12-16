@@ -29,10 +29,12 @@ Dá para começar no computador e publicar depois.
 
 **Atenção:** o fork é público. Tudo o que for enviado a ele pode ser visto por qualquer pessoa, inclusive temas ainda em revisão.
 
-### Publicar pelo fork
-1. No seu fork, abra **Settings → Pages**.
-2. Em **Build and deployment**, escolha **Deploy from a branch**, depois **main** e **/ (root)**, e clique em **Save**.
-3. Em alguns minutos, a página abre em `https://<seu-usuario>.github.io/<nome-do-repositorio>/`.
+### Publicar: uma pasta só, `site/`
+Tudo o que vai ao ar fica na pasta **`site/`**. O resto do projeto é a oficina: dados, análise, cálculo e a skill. A pasta `site/` aparece quando a sua IA gera a página pela primeira vez.
+
+1. Peça à sua IA: *"Publique seguindo `skill/subskills/publicar.md`"*. Ela confere os números nas fontes, gera `site/` e mostra a página para você aprovar.
+2. **Pelo GitHub (grátis):** no seu fork, abra a aba **Actions** e permita os fluxos. Depois, em **Settings → Pages → Source**, escolha **GitHub Actions**. Cada vez que `site/` mudar, o GitHub publica sozinho em `https://<seu-usuario>.github.io/<nome-do-repositorio>/`.
+3. **Em endereço próprio:** envie o conteúdo da pasta `site/` para a sua hospedagem. Não precisa de mais nada.
 
 ### Usar no computador
 1. Clique em **Code → Download ZIP** e abra a pasta.
@@ -91,7 +93,8 @@ As regras completas estão em [docs/REGRAS.md](docs/REGRAS.md). **Quem publica r
 
 ```
 skill/        as instruções para a IA e os programas de coleta
-app/          a página (HTML, sem instalação)
+site/         o que vai ao ar, e só isso; gerada pela IA, não edite à mão
+app/          o código da página (HTML, sem instalação)
 cidades/      os dados da sua cidade; começa só com o modelo
 docs/         regras, temas, fontes e modelos de pedido de informação
 midia/        vídeo e imagem de exemplo, para trocar pelos da sua cidade

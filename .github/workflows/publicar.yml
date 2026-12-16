@@ -1,0 +1,31 @@
+# Publica no GitHub Pages só a pasta site/, gerada por: node publicar.mjs --url <endereço>
+# Para ativar no seu fork: aba Actions (permitir) e Settings > Pages > Source: GitHub Actions.
+name: Publicar a pasta site
+on:
+  push:
+    branches: [main]
+    paths: ['site/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Conferir se a pasta site foi gerada
+        run: test -f site/index.html || { echo "Falta gerar a pasta site: veja skill/subskills/publicar.md"; exit 1; }
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v5

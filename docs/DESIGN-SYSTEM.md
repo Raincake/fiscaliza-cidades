@@ -11,7 +11,7 @@ A identidade vem do Figma do projeto (arquivo `ssxnU3v89ctZ8IYGfuziKr`, telas de
 - **Laudo, não propaganda.** Fundo sólido escuro, texto claro, uma cor de ação (verde) e uma de lacuna (âmbar). Cor sempre com significado.
 - **Número grande, explicação pequena.** O número vem primeiro; a fonte, logo abaixo.
 - **Big numbers sempre em destaque** (decisão de 2026-11-18): números gigantes e grandes em verde (`--verde-texto`), ou em âmbar quando são lacuna; a legenda logo abaixo usa a mesma cor, para ligar número e explicação. Números pequenos do texto de apoio ficam na cor do texto.
-- **Gasto e evitável nunca se misturam.** Gasto só com confiança 4; economia possível sempre com "≈", faixa e a pílula "Estimativa".
+- **Gasto e evitável nunca se misturam.** Gasto só com confiança 4; total da simulação sempre com "≈", faixa e a pílula "Estimativa".
 - **Pixel só na interface.** Onda de hover, régua, tarja e transições em pixel. Foto e vídeo nunca recebem filtro, dither ou IA (`REGRAS.md` §9).
 - **Fundo:** cor sólida (`--fundo`). No futuro, um canvas com animações coloridas em pixel. ASCII não é mais usado (o Figma tinha desenhos em ASCII nas telas da história; ficaram de fora).
 

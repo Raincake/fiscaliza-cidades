@@ -9,7 +9,7 @@ Segurança e conforto:
 - a raiz "/" abre o index.html da raiz, que leva ao app;
 - sem cache: o navegador sempre pega o JS e o CSS mais novos;
 - erros 404 usam o 404.html da raiz, igual ao GitHub Pages;
-- /publicado/ mostra a cópia pronta para publicar (pasta _publicar), se existir, sem abrir o site público.
+- /publicado/ mostra a cópia pronta para publicar (pasta site), se existir, sem abrir o site público.
 """
 import http.server
 import os
@@ -20,7 +20,7 @@ from urllib.parse import unquote, urlsplit
 RAIZ = os.path.dirname(os.path.abspath(__file__))
 PAGINA_404 = os.path.join(RAIZ, '404.html')
 PUBLICADO = '/publicado/'
-PASTA_PUBLICADA = os.path.join(RAIZ, '_publicar')
+PASTA_PUBLICADA = os.path.join(RAIZ, 'site')
 
 
 class Manipulador(http.server.SimpleHTTPRequestHandler):

@@ -25,12 +25,16 @@ Abra `cidades/indice.json`.
 | Registrar um mutirão de limpeza | `subskills/verificar-mutirao.md` |
 | Publicar um documento recebido da prefeitura | `subskills/verificar-documento.md` |
 | Ajustar ou conferir a página | `subskills/construir-pagina.md` |
+| Colocar a página no ar, ou atualizar | `subskills/publicar.md` |
 | Mapear alagamentos | `subskills/alagamentos.md` |
 | Calcular o custo do lixo e o custo evitável | `subskills/calculadora.md` |
 | Conferir se os dados estão atualizados (no fim de toda análise e **sempre antes de divulgar**) | `subskills/atualizar-dados.md` |
 
 ## Antes de mostrar, enviar ou publicar
 Rode `node skill/ferramentas/conferir.mjs`. Ele termina com erro se uma tela afirmar algo sem dado, citar pedido que não existe, mostrar trecho de fonte que não bate com o valor, misturar bases ou prender o código a uma cidade. Nada é enviado nem publicado com erro.
+
+## O que vai ao ar
+Só o conteúdo da pasta `site/`, gerada por `node publicar.mjs`. O resto do projeto (dados, análise, cálculo e skill) é oficina: não se envia para a hospedagem. O passo a passo está em `subskills/publicar.md`.
 
 ## Uma base só
 Todo ajuste que serve para qualquer cidade entra no sistema e na skill na mesma tarefa. O que é de uma cidade fica só em `cidades/<cidade>/`.

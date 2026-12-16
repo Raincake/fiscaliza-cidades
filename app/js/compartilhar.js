@@ -38,7 +38,7 @@ export function itens(ctx) {
   const nome = ctx.config.nome_exibicao;
   const lista = [
     gasto != null && { id: 'gasto', tema: 'Quanto custa', numero: C.brlCurto(gasto).replace(' milhões', ' mi'), titulo: `por ano em contratos de lixo e limpeza em ${nome}`, texto: `${C.brlCurto(gasto / 365)} por dia. Soma de ${CONTRATOS.length} contratos oficiais.`, forca: 4, fonte: { titulo: 'Contratos no Diário Oficial e no PNCP', url: '#contratos' } },
-    ton && { id: 'tonelada', tema: 'O dominó do lixo', numero: ton.numero, cor: 'verde', titulo: `${ton.unidade} em ${nome}`, texto: 'Cada tonelada que vai parar na rua volta para essa conta.', forca: ton.f.forca, fonte: { titulo: ton.f.fonte?.titulo, url: ton.f.fonte?.url } },
+    ton && { id: 'tonelada', tema: 'O dominó do lixo', numero: ton.numero, cor: 'verde', titulo: `${ton.unidade} em ${nome}`, texto: 'É o preço por tonelada da coleta somado ao do destino final.', forca: ton.f.forca, fonte: { titulo: ton.f.fonte?.titulo, url: ton.f.fonte?.url } },
     rz && { id: 'razao', tema: 'Diferença de tamanho', numero: `${rz.razao}×`, titulo: `mais para comunicação social do que para a Defesa Civil em ${rz.ano}`, texto: 'Comparação de valores pagos. Não prova irregularidade.', forca: 4, fonte: { titulo: dc.fonte.titulo, url: dc.fonte.url } },
     ctx.falhas.length > 0 && { id: 'lacunas', tema: 'O que não aparece', numero: String(ctx.falhas.length), cor: 'ambar', titulo: 'informações que a prefeitura não documenta', texto: `${ctx.pedidos.filter((p) => /^P\d/.test(p.id)).length} pedidos de informação prontos para enviar.`, forca: null, falta: true, fonte: { titulo: 'Lista de falhas documentais, cada uma com a prova', url: '#falhas' } },
   ].filter(Boolean);

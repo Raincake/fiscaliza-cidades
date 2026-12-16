@@ -292,7 +292,7 @@ Este é um projeto de código aberto: use os arquivos desta cópia como guia.
             : el('button', { type: 'button', class: 'botao', disabled: true, 'aria-describedby': 'aviso-mvp' }, 'Copiar instrução'),
           liberado ? null : el('p', { id: 'aviso-mvp', class: 'suave', style: 'font-size:13px;margin:0;max-width:46ch' }, 'Ainda é um MVP. O lançamento é nos próximos dias, junto com a função de levar o projeto para novas cidades. Até lá, a cópia fica bloqueada.'))),
       passo(4, 'Publique de graça pelo GitHub',
-        el('p', { class: 'suave' }, 'Na sua cópia: Settings → Pages → "Deploy from a branch" → main / (root). Em alguns minutos a página fica no ar no endereço do passo 1. Não precisa de domínio nem de servidor. A sua cidade precisa estar marcada como principal em cidades/indice.json (a IA faz isso no passo 3).')),
+        el('p', { class: 'suave' }, 'Vai ao ar só a pasta site, que a sua IA gera. No fork: aba Actions (permitir) e Settings → Pages → Source: GitHub Actions. O passo a passo está em skill/subskills/publicar.md.')),
       passo(5, 'Peça, envie à IA, atualize',
         el('p', { class: 'suave' }, 'Envie os pedidos de informação. Quando a prefeitura responder, entregue o documento à sua IA: ela confere a origem, tarja dados pessoais, cataloga e atualiza os números. Depois, publique de novo.'),
         modelos.length ? el('p', { style: 'font-size:14px' }, `Modelos de pedido prontos para ${ctx.config.nome_exibicao}: `, modelos.slice(0, 3).map((p) => tagPedido(p.id)), modelos.length > 3 ? '…' : null) : null)),

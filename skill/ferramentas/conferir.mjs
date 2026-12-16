@@ -101,12 +101,17 @@ for (const { cidade: c } of indice) {
       const rot = d.fichas.find((f) => f.id === 'orc_investimento_pago')?.afirmacao || '';
       if (outros > 0.05 && !/outros/.test(rot)) falha('4. Nome fiel à conta', `${onde}: ${Math.round(outros * 100)}% do investimento não é obra nem equipamento, e o rótulo não diz`);
       for (const x of [d.destaque?.frase, ...(d.fatos || []).map((f) => `${f.titulo} ${f.texto}`)]) if (/pag[oa]s? em obras e equipamentos/i.test(x || '')) falha('4. Nome fiel à conta', `${onde}: "obras e equipamentos" no lugar de investimentos`);
+      // "Arrecadou" é só imposto e taxa. O total, que inclui empréstimos e venda de bens, é "entrou nos cofres" ou "receita".
+      for (const [x, ids] of [[d.destaque?.frase, [d.destaque?.ficha]], ...(d.fatos || []).map((f) => [`${f.titulo} ${f.texto}`, f.fichas || []]), ...d.fichas.map((f) => [f.afirmacao, [f.id]])]) if (/arrecad/i.test(x || '') && ids.some((i) => /^orc_(receita|saldo)/.test(i))) falha('4. Nome fiel à conta', `${onde}: "arrecadou" para o total da receita ("${x.slice(0, 60)}…")`);
       const paga = d.fichas.find((f) => f.id === 'orc_despesa_paga'), doAno = (a) => paga?.serie?.find((s) => s.periodo === String(a))?.valor;
+      if (cmp && !cmp.populacao_fonte) falha('5. Mesma base em todas as telas', `${c}: Comparar não diz de onde vem a população. Rode app/js/gerar-comparacao.mjs de novo.`);
       const eu = cmp?.cidades.find((x) => String(x.ibge) === ibge)?.valores.total?.valor;
       if (eu && doAno(cmp.ano) && !perto(eu, doAno(cmp.ano))) falha('5. Mesma base em todas as telas', `${c} ${cmp.ano}: Orçamento mostra ${C.brlCurto(doAno(cmp.ano))} pagos; Comparar, ${C.brlCurto(eu)}`);
       for (const a of areas?.anos || []) if (doAno(a) && !perto(areas.total[a], doAno(a))) { falha('5. Mesma base em todas as telas', `${c} ${a}: Orçamento ${C.brlCurto(doAno(a))}; mapa das áreas ${C.brlCurto(areas.total[a])}`); break; }
     }
     if (t.estado === 'pronto') {
+      const dc = d.dupla_conferencia;
+      if (!dc || dc.difere?.length || dc.em < d.coletado_em || d.fichas.some((f) => ![...dc.ok, ...dc.manual].includes(f.id))) falha('8. Dupla conferência nas fontes', `${onde}: rode python3 skill/ferramentas/conferir_fontes.py ${c}`);
       const k = d.conferencia, ids = new Set(d.fichas.map((f) => f.id)), usadas = new Set([d.destaque?.ficha, ...(d.fatos || []).flatMap((f) => f.fichas || [])].filter(Boolean));
       if (!k || k.resultado !== 'ok' || !k.por || !(k.fichas || []).every((x) => ids.has(x))) falha('7. Conferência independente', `${onde}: está "pronto" sem a conferência de uma IA que não coletou os dados (temas.md, passo 5)`);
       else { const f = [...usadas].filter((x) => !k.fichas.includes(x)); if (f.length) falha('7. Conferência independente', `${onde}: a amostra não incluiu ${f.join(', ')}`); if (k.em < d.coletado_em) falha('7. Conferência independente', `${onde}: a coleta é mais nova que a conferência`); }

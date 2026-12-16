@@ -12,7 +12,7 @@ Começa o Fiscaliza Cidades com a pessoa. Faça uma pergunta por vez e pule o qu
    - o aviso de que a pessoa pode escolher qualquer um, em qualquer ordem.
 6. **Pesquisar um tema por vez**, com `temas.md`. Nas vizinhas, colete só os números que entram na comparação. Para aparecer, o tema da vizinha também precisa de `destaque` e do estado "em revisão".
 7. **Mudar o estado** quando houver dado: `python3 skill/ferramentas/configurar.py --estado <cidade> <tema> "em revisão"`. Para "pronto", espere a pessoa revisar e pedir.
-8. **Conferir.** `node skill/ferramentas/conferir.mjs`. Corrija tudo o que ele acusar antes de mostrar, enviar ou publicar.
+8. **Conferir.** `python3 skill/ferramentas/conferir_fontes.py <cidade>` (os números, nas fontes) e `node skill/ferramentas/conferir.mjs` (a página). Corrija tudo o que ele acusar antes de mostrar, enviar ou publicar.
 9. **Mostrar.** `python3 servidor-local.py` e `http://localhost:5240/` (se a porta estiver em uso: `python3 servidor-local.py 5241`). Depois, volte ao passo 5 com o próximo tema.
 
 ## Estados
