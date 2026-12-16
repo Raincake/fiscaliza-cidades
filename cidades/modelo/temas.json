@@ -1,0 +1,130 @@
+{
+ "atualizado_em": "2026-12-15",
+ "estados": {
+  "pronto": "pesquisado e revisado",
+  "em revisão": "pesquisado, à espera de revisão; não aparece na página publicada",
+  "na fila": "sem pesquisa; aparece só o nome, sem número"
+ },
+ "grupos": [
+  {
+   "nome": "Água, lixo e clima",
+   "temas": [
+    {
+     "id": "limpeza",
+     "nome": "Limpeza urbana",
+     "estado": "na fila"
+    },
+    {
+     "id": "saneamento",
+     "nome": "Saneamento e água",
+     "estado": "na fila"
+    },
+    {
+     "id": "clima",
+     "nome": "Meio ambiente e clima",
+     "estado": "na fila"
+    }
+   ]
+  },
+  {
+   "nome": "Dinheiro e gestão",
+   "temas": [
+    {
+     "id": "orcamento",
+     "nome": "Orçamento e contas",
+     "estado": "na fila"
+    },
+    {
+     "id": "contratos",
+     "nome": "Licitações, contratos e obras",
+     "estado": "na fila"
+    },
+    {
+     "id": "regional",
+     "nome": "Governança regional",
+     "estado": "na fila"
+    }
+   ]
+  },
+  {
+   "nome": "Pessoas e serviços",
+   "temas": [
+    {
+     "id": "assistencia",
+     "nome": "Assistência social e primeira infância",
+     "estado": "na fila"
+    },
+    {
+     "id": "saude",
+     "nome": "Saúde",
+     "estado": "na fila"
+    },
+    {
+     "id": "educacao",
+     "nome": "Educação",
+     "estado": "na fila"
+    },
+    {
+     "id": "seguranca",
+     "nome": "Segurança e justiça",
+     "estado": "na fila"
+    },
+    {
+     "id": "demografia",
+     "nome": "Demografia",
+     "estado": "na fila"
+    }
+   ]
+  },
+  {
+   "nome": "Cidade e moradia",
+   "temas": [
+    {
+     "id": "mobilidade",
+     "nome": "Mobilidade",
+     "estado": "na fila"
+    },
+    {
+     "id": "urbanas",
+     "nome": "Políticas urbanas",
+     "estado": "na fila"
+    },
+    {
+     "id": "habitacao",
+     "nome": "Habitação",
+     "estado": "na fila"
+    }
+   ]
+  },
+  {
+   "nome": "Trabalho e igualdade",
+   "temas": [
+    {
+     "id": "emprego",
+     "nome": "Emprego e renda",
+     "estado": "na fila"
+    },
+    {
+     "id": "genero",
+     "nome": "Igualdade de gênero",
+     "estado": "na fila"
+    },
+    {
+     "id": "desigualdade",
+     "nome": "Desigualdade",
+     "estado": "na fila"
+    },
+    {
+     "id": "capacitacao",
+     "nome": "Capacitação profissional",
+     "estado": "na fila"
+    },
+    {
+     "id": "digital",
+     "nome": "Inclusão digital",
+     "estado": "na fila"
+    }
+   ]
+  }
+ ]
+}

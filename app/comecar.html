@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comece pela sua cidade · Fiscaliza Cidades</title>
+<meta name="description" content="Diga a cidade, as vizinhas e o primeiro tema. A página monta o pedido para a sua IA.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/componentes.css">
+<style>
+  .comeco { max-width: 1080px; margin: 0 auto; padding: 48px var(--margem) 80px; }
+  .comeco h1 { font-size: clamp(32px, 5vw, 52px); line-height: 1.1; max-width: 18ch; margin-bottom: 12px; }
+  .comeco__abre { font-size: 18px; max-width: 56ch; color: var(--texto-2); }
+  .comeco__grade { display: grid; gap: 32px; margin-top: 40px; }
+  .comeco__grade > * { min-width: 0; }
+  .comeco label { display: block; font-size: 14px; margin-bottom: 18px; }
+  .comeco input, .comeco select { display: block; width: 100%; min-height: 48px; margin-top: 6px; padding: 0 14px; font-size: 16px; background: var(--superficie); border: 1px solid var(--linha); border-radius: var(--raio); }
+  .comeco pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 16px; padding: 20px; background: var(--superficie); border: 1px solid var(--linha); border-radius: var(--raio); line-height: 1.6; }
+  .comeco__caminhos { display: grid; gap: 28px; margin-top: 56px; padding-top: 32px; border-top: 1px solid var(--linha); }
+  .comeco__caminhos h2 { font-size: 22px; }
+  .comeco__caminhos ol { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+  @media (min-width: 820px) { .comeco__grade, .comeco__caminhos { grid-template-columns: 1fr 1fr; gap: 48px; } }
+</style>
+</head>
+<body>
+<main class="comeco">
+  <p class="kicker">[fc] Fiscaliza Cidades</p>
+  <h1>Qual cidade você quer fiscalizar?</h1>
+  <p class="comeco__abre">Preencha os campos e entregue o pedido à sua IA. Ela pesquisa em fontes oficiais e monta a página.</p>
+  <div class="comeco__grade">
+    <form id="dados" autocomplete="off">
+      <label>Sua cidade e estado<input id="cidade" placeholder="Nome da cidade/UF"></label>
+      <label>Vizinha para comparar (opcional)<input id="v1" placeholder="Nome da cidade/UF"></label>
+      <label>Outra vizinha (opcional)<input id="v2" placeholder="Nome da cidade/UF"></label>
+      <label>Por onde começar<select id="tema"><option value="">Quero ver a ordem que a IA sugere</option></select></label>
+    </form>
+    <section aria-labelledby="t-pedido">
+      <p class="kicker" id="t-pedido">Pedido para a sua IA</p>
+      <pre id="pedido" tabindex="0"></pre>
+      <button class="botao botao--primario" id="copiar" type="button">Copiar pedido</button>
+      <span id="aviso" role="status" class="suave"></span>
+    </section>
+  </div>
+  <div class="comeco__caminhos">
+    <section>
+      <h2>Para compartilhar: fork no GitHub</h2>
+      <ol>
+        <li>Abra o <a href="https://github.com/Raincake/fiscaliza-cidades" id="repo">repositório do projeto</a> e clique em Fork.</li>
+        <li>Abra o seu fork numa IA que edite projetos e cole o pedido.</li>
+        <li>Em Settings → Pages, escolha main e / (root). Sua página ganha um link público, grátis.</li>
+      </ol>
+    </section>
+    <section>
+      <h2>Só para você: no computador</h2>
+      <ol>
+        <li>Abra esta pasta na sua IA e cole o pedido.</li>
+        <li>Rode <code>python3 servidor-local.py</code>.</li>
+        <li>Abra <code>http://localhost:5240/</code>. Outras pessoas não conseguem ver.</li>
+      </ol>
+    </section>
+  </div>
+</main>
+<script type="module">
+  const $ = (id) => document.getElementById(id);
+  // Se a cidade já foi configurada, esta tela não é mais necessária.
+  fetch('../cidades/indice.json').then((r) => r.json()).then((i) => { if (i.cidades.length && !location.search.includes('nova')) location.replace('./'); }).catch(() => {});
+  fetch('../cidades/modelo/temas.json').then((r) => r.json()).then((d) => {
+    for (const g of d.grupos) {
+      const og = document.createElement('optgroup'); og.label = g.nome;
+      for (const t of g.temas) og.append(new Option(t.nome, t.nome));
+      $('tema').append(og);
+    }
+  }).catch(() => {});
+  function montar() {
+    const v = [$('v1').value.trim(), $('v2').value.trim()].filter(Boolean);
+    $('pedido').textContent = [
+      `Leia skill/SKILL.md e monte o Fiscaliza Cidades para ${$('cidade').value.trim() || '[sua cidade/UF]'}.`,
+      v.length ? `Para comparar, use ${v.join(' e ')}.` : 'Sugira duas cidades vizinhas para comparar e espere a minha escolha.',
+      $('tema').value ? `Comece pelo tema "${$('tema').value}". Depois, me mostre a lista dos outros temas, na ordem que você sugere.` : 'Depois, me mostre a lista de temas, na ordem que você sugere, para eu escolher por onde começar.',
+      'Use só fontes oficiais, com link em cada número. Não marque nada como pronto sem eu revisar.',
+    ].join('\n\n');
+  }
+  $('dados').addEventListener('input', montar);
+  $('dados').addEventListener('submit', (e) => e.preventDefault());
+  $('copiar').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($('pedido').textContent); $('aviso').textContent = ' Copiado.'; }
+    catch { getSelection().selectAllChildren($('pedido')); $('aviso').textContent = ' Selecionado. Use copiar no teclado.'; }
+  });
+  montar();
+</script>
+</body>
+</html>

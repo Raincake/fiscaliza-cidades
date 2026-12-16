@@ -1,0 +1,6 @@
+/_*
+_*/
+.DS_Store
+__pycache__/
+# Só links oficiais vão para o repositório: as cópias dos documentos ficam neste computador.
+cidades/*/fontes/

@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design system · Fiscaliza Cidades</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="dark light">
+<script>(function(){var t;try{t=localStorage.getItem("fiscaliza:tema")}catch(e){}if(t!=="claro"&&t!=="escuro")t=matchMedia("(prefers-color-scheme: light)").matches?"claro":"escuro";document.documentElement.dataset.tema=t})()</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/componentes.css">
+<style>
+  /* Só desta página de referência */
+  .ds { max-width: 1120px; margin: 0 auto; padding: 32px var(--margem) 96px; }
+  @media (min-width: 900px) { .ds { padding: 48px 40px 120px; } }
+  .ds section { padding: 40px 0; border-top: 1px solid var(--linha); }
+  .ds h2 { font-size: 28px; }
+  .ds h3 { font-size: 17px; margin-top: 24px; }
+  .ds-nav { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0 8px; }
+  .amostras { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  .amostra { border-radius: var(--raio); overflow: hidden; background: var(--superficie); font-size: 12px; }
+  .amostra i { display: block; height: 56px; border-bottom: 1px solid var(--linha); }
+  .amostra div { padding: 8px 10px; display: grid; gap: 2px; }
+  .amostra code { font-size: 11px; color: var(--texto-2); }
+  .vitrine { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 20px; background: var(--fundo); border: 1px dashed var(--linha); border-radius: var(--raio); margin: 12px 0; }
+  .regra { font-size: 14px; color: var(--texto-2); max-width: 75ch; }
+  .tipos > div { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--linha); }
+  @media (max-width: 599px) { .tipos > div { grid-template-columns: 1fr; } }
+  .ds-topo { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+</style>
+</head>
+<body>
+<main class="ds">
+  <div class="ds-topo">
+    <p class="kicker" style="margin:0">Fiscaliza Cidades · uso interno · sem link público</p>
+    <button class="botao-tema" type="button" aria-label="Mudar o tema"><svg class="sol" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M7 0h2v2H7zM7 14h2v2H7zM0 7h2v2H0zM14 7h2v2h-2zM2 2h2v2H2zM12 2h2v2h-2zM2 12h2v2H2zM12 12h2v2h-2zM6 4h4v1h1v1h1v4h-1v1h-1v1H6v-1H5v-1H4V6h1V5h1z"/></svg><svg class="lua" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M6 1h4v1H8v1H7v2H6v6h1v2h1v1h2v1h3v1H6v-1H4v-1H3v-1H2V9H1V6h1V4h1V3h1V2h2z"/></svg></button>
+  </div>
+  <h1 style="font-size:clamp(32px,6vw,48px);margin-top:12px">Design system</h1>
+  <p class="intro">Versão 2.0 · 15/12/2026. Identidade vinda do Figma do projeto (Geist, IBM Plex Mono, fundo quase preto, verde de ação e âmbar de lacuna), organizada aqui como sistema. Esta página e <code>docs/DESIGN-SYSTEM.md</code> andam juntas: qualquer mudança de design atualiza as duas. Os componentes abaixo são os reais (mesmo CSS e JS da página).</p>
+  <nav class="ds-nav" aria-label="Seções">
+    <a class="botao botao--pequeno" href="#cores">Cores</a><a class="botao botao--pequeno" href="#regua">Régua 0–4</a><a class="botao botao--pequeno" href="#tipos">Tipografia</a><a class="botao botao--pequeno" href="#botoes">Botões e onda</a><a class="botao botao--pequeno" href="#filtros">Filtros</a><a class="botao botao--pequeno" href="#blocos">Blocos de conteúdo</a><a class="botao botao--pequeno" href="#tags">Tags de pedido</a><a class="botao botao--pequeno" href="#calc">Calculadora</a><a class="botao botao--pequeno" href="#pergunta">Pergunta e detalhe</a><a class="botao botao--pequeno" href="#graficos">Gráficos</a><a class="botao botao--pequeno" href="#navegacao">Navegação</a><a class="botao botao--pequeno" href="#a11y">Acessibilidade</a>
+  </nav>
+
+  <section id="principios">
+    <h2>Princípios</h2>
+    <ul class="regra">
+      <li><strong>Pouco em cima, tudo embaixo.</strong> No topo: uma pergunta, um número, uma frase, a fonte e uma ação. O detalhe vem depois.</li>
+      <li><strong>Laudo, não propaganda.</strong> Fundo sólido escuro, texto claro, uma cor de ação (verde) e uma de lacuna (âmbar). Cor sempre com significado.</li>
+      <li><strong>Número grande, explicação pequena.</strong> O número vem primeiro, a fonte logo abaixo.</li>
+      <li><strong>Gasto e evitável nunca se misturam.</strong> Gasto em texto normal (só confiança 4). Economia possível em verde, sempre com faixa e a palavra "estimativa".</li>
+      <li><strong>Pixel só na interface.</strong> Onda de hover, régua, tarja e transições em pixel. Foto e vídeo nunca recebem filtro, dither ou IA.</li>
+      <li><strong>Fundo:</strong> cor sólida (<code>--fundo</code>). No futuro, um canvas com animações coloridas em pixel. ASCII não é mais usado.</li>
+      <li><strong>Layout sempre flexível:</strong> <code>flex</code> e <code>grid</code>, nada de posição absoluta para montar tela. Sem rolagem lateral no celular.</li>
+    </ul>
+  </section>
+
+  <section id="cores">
+    <h2>Cores</h2>
+    <p class="regra">Tokens em <code>css/base.css</code>. O tema escuro é o padrão (vem do Figma). O claro foi criado para este sistema; o verde dos botões é o mesmo nos dois. Troque o tema no ícone acima para ver os valores mudarem.</p>
+    <div class="amostras" id="amostras"></div>
+    <h3>Uso</h3>
+    <ul class="regra">
+      <li><code>--verde</code>: fundo do botão principal, aba e modo ativos, chip escolhido. Texto em cima dele: <code>--sobre-verde</code>.</li>
+      <li><code>--verde-texto</code>: verde como texto (kicker, link de destaque, economia estimada). No tema claro fica mais escuro para ter contraste AA.</li>
+      <li><code>--ambar</code>: lacuna, "sem número", "não documentado", aviso de origem.</li>
+      <li><code>--sinal</code>: só quando uma checagem encontra registro (Empresas). Uso raro.</li>
+      <li><code>--superficie</code> e <code>--superficie-2</code>: cartões e camadas. <code>--linha</code>: bordas e divisórias.</li>
+    </ul>
+  </section>
+
+  <section id="regua">
+    <h2>Régua de confiança (0 a 4)</h2>
+    <p class="regra">As 5 cores são fixas (<code>--n0</code> a <code>--n4</code>) e valem em qualquer desenho de régua. A régua <strong>sempre</strong> vai com o número e o nome curto, nunca só a cor. O nível 0 tem borda tracejada, para ser lido também sem cor e na impressão.</p>
+    <div class="amostras" id="amostras-niveis"></div>
+    <h3>Os quatro desenhos e onde cada um aparece</h3>
+    <div class="rolar-x"><table id="tabela-reguas"><thead><tr><th>Desenho</th><th>Onde</th><th>4</th><th>3</th><th>2</th><th>1</th><th>0</th></tr></thead><tbody></tbody></table></div>
+    <h3>Selo clicável</h3>
+    <div class="vitrine" id="vitrine-selo"></div>
+    <p class="regra">Ao tocar, abre o balão com a frase do nível, o trecho e o link do documento. Níveis 3 e 1 levam o aviso "divulgado sem documentação de origem" (âmbar). Estimativa não tem nível: usa a pílula <span class="pilula pilula--estimativa">Estimativa</span>.</p>
+  </section>
+
+  <section id="tipos">
+    <h2>Tipografia</h2>
+    <p class="regra">Duas famílias do Figma, ambas livres (OFL) no Google Fonts: <strong>Geist</strong> (400, 500, 600) para tudo e <strong>IBM Plex Mono</strong> (400–600) para kicker, rótulos, números de lista e trechos de documento.</p>
+    <div class="tipos">
+      <div><span class="etiqueta" style="margin:0">Número gigante · Geist 500 · 64–104px</span><span class="numero numero--gigante numero--verde">R$ 55,49</span></div>
+      <div><span class="etiqueta" style="margin:0">Título da história · 32–44px</span><span style="font-size:clamp(32px,6vw,44px);font-weight:500;line-height:1.2">O lixo sai da rua.</span></div>
+      <div><span class="etiqueta" style="margin:0">Título de seção · 28–36px</span><span style="font-size:clamp(28px,4.6vw,36px);font-weight:500">Um problema puxa o próximo.</span></div>
+      <div><span class="etiqueta" style="margin:0">Número de cartão · 36–48px</span><span class="numero numero--grande">≈ R$ 911 mil</span></div>
+      <div><span class="etiqueta" style="margin:0">Texto · Geist 400 · 16px/1.5</span><span>Do lixo recolhido à rua varrida: cada serviço tem uma conta.</span></div>
+      <div><span class="etiqueta" style="margin:0">Texto de apoio · --texto-2 · 13–17px</span><span class="suave">É o que poderia ser evitado. Não é gasto comprovado.</span></div>
+      <div><span class="etiqueta" style="margin:0">Kicker · Plex Mono 12px · maiúsculas</span><span class="kicker" style="margin:0">01 / 04 · Quanto custa</span></div>
+    </div>
+    <p class="regra">Raio: <code>--raio</code> 6px (cartões, botões) e <code>--raio-p</code> 4px. Espaços em múltiplos de 4 (8, 12, 16, 20, 24, 40). Margem lateral no celular: 16px.</p>
+  </section>
+
+  <section id="botoes">
+    <h2>Botões e onda de pixels</h2>
+    <div class="vitrine">
+      <a class="botao botao--primario" href="#botoes">E depois da coleta? →</a>
+      <a class="botao" href="#botoes">Ver os contratos ↗</a>
+      <button class="botao botao--pequeno" type="button">Copiar texto + fontes</button>
+      <button class="botao" type="button" aria-pressed="true">Todos</button>
+      <button class="botao" type="button" aria-pressed="false">Gastos</button>
+      <button class="botao botao--icone" type="button" aria-label="Mais">+</button>
+      <button class="botao" type="button" disabled>Desligado</button>
+    </div>
+    <p class="regra"><strong>Hover:</strong> passe o mouse. A cor cresce em ondas de pixel (dither Bayer 8×8, 420 ms, expo-out) a partir do ponto onde o mouse entrou e recolhe quando sai (<code>js/onda.js</code>). Vale para botões coloridos e listas clicáveis. A cor da onda vem de <code>--onda</code> (e <code>--onda-texto</code>); em lista, <code>--onda-lista</code>, mais suave. Com movimento reduzido ou tela de toque, vira uma troca simples de cor.</p>
+    <ul class="lista-clicavel">
+      <li><a href="#botoes"><span class="n">01</span><span><span class="titulo">Lista clicável: a onda é mais suave</span><span class="sub">Lacunas, pedidos e itens do menu</span></span><span class="seta">P5 →</span></a></li>
+      <li><a href="#botoes"><span class="n">02</span><span><span class="titulo">Segundo item</span></span><span class="seta">→</span></a></li>
+    </ul>
+    <h3>Ícone do tema</h3>
+    <div class="vitrine"><button class="botao-tema" type="button" aria-label="Mudar o tema"><svg class="sol" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M7 0h2v2H7zM7 14h2v2H7zM0 7h2v2H0zM14 7h2v2h-2zM2 2h2v2H2zM12 2h2v2h-2zM2 12h2v2H2zM12 12h2v2h-2zM6 4h4v1h1v1h1v4h-1v1h-1v1H6v-1H5v-1H4V6h1V5h1z"/></svg><svg class="lua" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M6 1h4v1H8v1H7v2H6v6h1v2h1v1h2v1h3v1H6v-1H4v-1H3v-1H2V9H1V6h1V4h1V3h1V2h2z"/></svg></button><span class="regra">Só o ícone, à direita do menu. Sol no escuro, lua no claro. Começa pela preferência do navegador; sem preferência, escuro. A escolha fica salva no navegador.</span></div>
+  </section>
+
+  <section id="filtros">
+    <h2>Filtros: chips, busca e lista suspensa</h2>
+    <div class="filtros" role="group" aria-label="Exemplo de chips"><button class="botao" aria-pressed="true" type="button">Todos os temas</button><button class="botao" aria-pressed="false" type="button">Gastos</button><button class="botao" aria-pressed="false" type="button">Lixo</button></div>
+    <div class="filtros">
+      <label class="campo" style="flex-basis:100%"><span>Buscar</span><input type="search" placeholder="Buscar documento ou assunto…"></label>
+      <label class="campo"><span>Órgão</span><select><option value="">Todos</option><option>Prefeitura</option><option>SICONFI (Tesouro Nacional)</option><option>TCE-SP</option></select></label>
+      <label class="campo"><span>Confiança</span><select><option value="">Todos</option><option>4 · Comprovado</option><option>3 · Oficial, mas incompleto</option><option>1 · Só falado</option></select></label>
+    </div>
+    <p class="regra">A lista aberta contrasta com o fundo: papel claro e texto escuro no tema escuro, o inverso no claro. O item escolhido fica em verde. Nos navegadores que aceitam lista estilizada (<code>appearance: base-select</code>) ela segue esse desenho; nos outros, fica a lista do sistema.</p>
+  </section>
+
+  <section id="blocos">
+    <h2>Blocos de conteúdo</h2>
+    <h3>Cabeça de seção</h3>
+    <header class="cabeca"><p class="kicker">Dinheiro / valores oficiais</p><h2 style="font-size:32px">Quanto custa cuidar da cidade?</h2><p>Gasto contratado não é gasto pago.</p></header>
+    <h3>Cartões</h3>
+    <div class="grade grade--3">
+      <div class="cartao"><p class="tema">01 / Quanto custa</p><p class="numero numero--grande">R$ 55,49 mi</p><p class="suave">por ano em lixo e limpeza</p><div class="linha-fonte" id="vit-selo-1"></div></div>
+      <div class="cartao cartao--verde"><p class="tema">02 / Estimativa</p><p class="numero numero--grande numero--verde">≈ R$ 911 mil</p><span class="pilula pilula--estimativa" style="justify-self:start">Estimativa</span></div>
+      <div class="cartao cartao--ambar"><p class="tema">03 / Lacuna</p><p class="numero numero--grande numero--ambar">Sem número</p><span class="tarja" style="justify-self:start"><span>Não documentado</span></span></div>
+    </div>
+    <h3>Fonte e confiança</h3>
+    <div class="fonte-caixa"><a href="#blocos">Contratos de lixo e limpeza · Diário Oficial e PNCP ↗</a><div class="linha-fonte" id="vit-selo-2"></div></div>
+    <h3>Faixa mínimo–máximo</h3>
+    <div class="faixa" role="img" aria-label="Faixa de exemplo"><span>mín. R$ 356 mil</span><span class="faixa__barra" aria-hidden="true"><span class="faixa__ponto" style="left:43%"></span></span><span>máx. R$ 1,64 milhão</span></div>
+    <h3>Contador de/para (O que falta)</h3>
+    <div class="depara"><div class="depara__numeros"><div class="depara__bloco"><span class="numero numero--ambar">14</span><span>abertas hoje</span></div><span class="depara__seta" aria-hidden="true">→</span><div class="depara__bloco"><span class="numero numero--verde">0</span><span>a meta</span></div></div><div class="depara__barra"><i class="ok"></i><i></i><i></i><i></i><i></i><i></i></div></div>
+  </section>
+
+  <section id="tags">
+    <h2>Tags de pedido</h2>
+    <p class="regra">Uma cor fixa por pedido, em todo lugar onde ele aparece. A borda e os pixels dos cantos usam a cor escurecida e acompanham o tamanho da caixa.</p>
+    <div class="vitrine" id="vitrine-tags"></div>
+    <div class="vitrine" id="vitrine-tags-grandes"></div>
+    <h3>Botão de compartilhar</h3>
+    <div class="vitrine" id="vitrine-partilha"></div>
+    <p class="regra">Fica ao lado de cada número importante e abre a tela Compartilhar, que desenha a imagem com a fonte e o nível de confiança.</p>
+  </section>
+
+  <section id="calc">
+    <h2>Calculadora</h2>
+    <h3>Botões − e +</h3>
+    <p class="regra">Centralizados, com o número no meio e, embaixo, a referência do que está sendo preenchido. Vazio mostra "—". O campo do meio também aceita digitação.</p>
+    <div class="vitrine">
+      <div class="passo" role="group" aria-label="Exemplo"><button class="botao" type="button" aria-label="Diminuir">−</button><label class="passo__valor"><input type="number" value="250" aria-label="Toneladas por ano"><span>toneladas por ano</span></label><button class="botao" type="button" aria-label="Aumentar">+</button></div>
+      <div class="passo passo--vazio" role="group" aria-label="Exemplo vazio"><button class="botao" type="button" aria-label="Diminuir">−</button><label class="passo__valor"><input type="number" placeholder="—" aria-label="Desobstruções por ano"><span>desobstruções por ano</span></label><button class="botao" type="button" aria-label="Aumentar">+</button></div>
+      <label class="interruptor"><input type="checkbox" checked><span class="interruptor__trilho" aria-hidden="true"></span>Ligada</label>
+      <label class="interruptor"><input type="checkbox"><span class="interruptor__trilho" aria-hidden="true"></span>Desligada</label>
+    </div>
+    <h3>Resultado</h3>
+    <div class="resultado" style="position:static"><p class="tema" style="margin:0 0 4px">Economia possível · estimativa</p><p class="resultado__valor">≈ R$ 911 mil<small> / ano</small></p><p class="resultado__faixa suave">De R$ 356 mil a R$ 1,64 milhão. A faixa mostra a incerteza.</p></div>
+  </section>
+
+  <section id="pergunta">
+    <h2>Pergunta que vira filtro, detalhe e dobra</h2>
+    <p class="regra">As palavras em verde são menus. Trocar uma palavra muda número, frase, fonte e gráfico juntos. No máximo dois menus por pergunta. Âmbar quando é lacuna. Números desta página são de exemplo.</p>
+    <div id="vit-hero"></div>
+  </section>
+
+  <section id="graficos">
+    <h2>Gráficos: SVG puro + GSAP</h2>
+    <p class="regra">Nenhuma biblioteca de gráfico. Todo gráfico clicável funciona com teclado e tem tabela ao lado. Números de exemplo.</p>
+    <h3>Muitos períodos: <code>linhas()</code></h3><div class="g" id="vit-linhas"></div>
+    <h3>Poucos itens: <code>barras()</code></h3><div id="vit-barras"></div>
+    <h3>Muitos itens dentro de um total: <code>mapaAreas()</code></h3><div class="g" id="vit-mapa"></div>
+  </section>
+
+  <section id="navegacao">
+    <h2>Navegação</h2>
+    <ul class="regra">
+      <li><strong>Cabeçalho:</strong> marca, seletores Cidade e Tema, Compartilhar, "Menu +" e o ícone do tema. No celular, duas linhas; ao rolar, só a dos seletores fica presa.</li>
+      <li><strong>Entrada da cidade:</strong> um cartão por tema, com um número, uma frase e a fonte. Temas sem pesquisa aparecem só pelo nome, "na fila".</li>
+      <li><strong>Abas:</strong> só a Limpeza urbana tem. Texto em <code>--texto-2</code>; a ativa em verde, semibold, com linha de 2px que cresce do centro.</li>
+      <li><strong>Rodapé:</strong> segurança, os 5 níveis com régua e as notas fixas (* sem origem, nível 0 fora das contas, sem nomes de pessoas).</li>
+    </ul>
+    <div class="vitrine"><button class="seletor" type="button"><small>Cidade</small><span>Sua cidade</span></button><button class="seletor" type="button" aria-expanded="true"><small>Tema</small><span>Orçamento e contas</span></button></div>
+    <div class="cartoes-tema"><a class="cartao-tema" href="#navegacao"><span class="kicker">Nome do tema</span><strong>84 de cada 100</strong><span>uma frase que explica o número.</span><small>Fonte, nível 4</small></a></div>
+    <nav class="abas" role="tablist" aria-label="Exemplo de abas" style="border-bottom:1px solid var(--linha)"><a role="tab" aria-selected="false" href="#navegacao">Contratos</a><a role="tab" aria-selected="true" href="#navegacao">Empresas</a><a role="tab" aria-selected="false" href="#navegacao">Pedir</a></nav>
+  </section>
+
+  <section id="a11y">
+    <h2>Acessibilidade e movimento</h2>
+    <ul class="regra">
+      <li>Contraste AA em todas as combinações de texto, nos dois temas (por isso existe <code>--verde-texto</code>).</li>
+      <li>Área de toque mínima de 44px. Foco visível em verde.</li>
+      <li>A cor nunca vai sozinha: régua + número + nome; tarja com xadrez e palavra.</li>
+      <li><code>prefers-reduced-motion</code> desliga a onda, a revelação em pixel dos painéis e as animações.</li>
+      <li>Todo gráfico tem tabela equivalente em texto.</li>
+    </ul>
+  </section>
+</main>
+<div class="balao" id="balao" role="dialog" aria-label="Explicação do selo" hidden></div>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script type="module">
+  import { iniciarTema } from './js/tema.js';
+  import { iniciarOnda } from './js/onda.js';
+  import { seloEstatico, selo, SELOS } from './js/selo.js';
+  import { tagPedido, CORES_PEDIDO } from './js/tags.js';
+  import { ICONE_COMPARTILHAR } from './js/compartilhar.js';
+  import { hero, detalhe, dobra, chips } from './js/hero.js';
+  import { colunas, linhas, barras, mapaAreas, aoTerLargura } from './js/graficos.js';
+  const ex = { ano: '2025', v: { 2022: 10, 2023: 12, 2024: 9, 2025: 15 } };
+  const topo = hero({ id: 'ex-pergunta', kicker: 'Exemplo', frase: () => ['Quanto foi pago em ', { rotulo: 'Ano', itens: [2025, 2024, 2023, 2022].map((a) => [String(a), String(a)]), valor: ex.ano, ao: (v) => { ex.ano = v; } }, '?'],
+    dados: () => ({ numero: `R$ ${ex.v[ex.ano]}`, unidade: 'milhões', texto: 'Uma frase curta, com a comparação que importa.', forca: 4, fonte: { titulo: 'Exemplo de fonte oficial', url: '#regua' }, acao: ['Ver o detalhe ↓', '#ex-detalhe'] }),
+    grafico: (a, p) => colunas(a, Object.entries(ex.v).map(([k, v]) => ({ p: k, v, txt: `R$ ${v} mi` })), { escolhido: ex.ano, aoEscolher: (k) => { ex.ano = k; topo.atualizar(); }, animar: p }) });
+  document.getElementById('vit-hero').append(topo, detalhe('ex-detalhe', chips('Filtro', [['a', 'Valor da época'], ['b', 'Em reais de 2025']], 'a', () => {}), dobra('Dobra', 'uma linha de apoio', 'O conteúdo continua na página, atrás de um clique.')));
+  const meses = Array.from({ length: 24 }, (_, i) => `${2024 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`), al = document.getElementById('vit-linhas');
+  aoTerLargura(al, (p) => linhas(al, [['Cidade aberta', 1, 100], ['Vizinha', 2, 70]].map(([nome, k, b]) => ({ nome, cor: `var(--cid-${k})`, pts: meses.map((m, i) => ({ p: m, v: b + i * k + (i % 5) * 2 })) })), { escolhido: meses[18], altura: 240, animar: p, nomeP: (m) => m.split('-').reverse().join('/'), fmt: String, rotulo: 'Exemplo de linha do tempo' }));
+  document.getElementById('vit-barras').append(barras([{ nome: 'Cidade aberta', pct: 84, txt: '84', aqui: true }, { nome: 'Vizinha', pct: 64, txt: '64' }]));
+  const am = document.getElementById('vit-mapa'); let mapaEx = null, areaEx = 'a';
+  const pintaMapa = (parado) => { mapaEx ||= mapaAreas(am, { altura: () => 260, formato: (v) => `R$ ${v} mi`, dica: () => {}, aoEscolher: (id) => { areaEx = id; pintaMapa(); } }); mapaEx({ areas: [['a', 'Área A', [40, 25, 10]], ['b', 'Área B', [30, 20]], ['c', 'Área C', [15, 5]]].map(([id, nome, f]) => ({ id, nome, valor: f.reduce((x, y) => x + y, 0), filhos: f.map((v, i) => ({ id: `${id}${i}`, nome: `Parte ${i + 1}`, valor: v })) })), escolhida: areaEx, rotulo: 'Exemplo de mapa de blocos', parado }); };
+  aoTerLargura(am, () => pintaMapa(true));
+  iniciarTema(pintarAmostras);
+  iniciarOnda();
+  const tokens = [['--fundo', 'Fundo'], ['--superficie', 'Superfície'], ['--superficie-2', 'Superfície 2'], ['--linha', 'Linha'], ['--texto', 'Texto'], ['--texto-2', 'Texto de apoio'], ['--verde', 'Verde (ação)'], ['--verde-texto', 'Verde como texto'], ['--ambar', 'Âmbar (lacuna)'], ['--sinal', 'Sinal (registro)'], ['--onda-lista', 'Onda em lista']];
+  function pintarAmostras() {
+    const cs = getComputedStyle(document.documentElement);
+    const cart = ([v, nome]) => `<div class="amostra"><i style="background:var(${v})"></i><div><strong>${nome}</strong><code>${v}</code><code>${cs.getPropertyValue(v).trim()}</code></div></div>`;
+    document.getElementById('amostras').innerHTML = tokens.map(cart).join('');
+    document.getElementById('amostras-niveis').innerHTML = [4, 3, 2, 1, 0].map((n) => `<div class="amostra"><i style="background:var(--n${n})"></i><div><strong>${n} · ${SELOS[n].nome}</strong><code>--n${n}</code><code>${cs.getPropertyValue('--n' + n).trim()}</code></div></div>`).join('');
+  }
+  pintarAmostras();
+  const onde = { sinal: 'Sinal de celular · linhas de fonte, taxa, calculadora, rodapé', wifi: 'Sinal de internet · tabela de fontes', meialua: 'Meia-lua · cartões de fatos', segmentos: 'Barras coloridas · dinheiro, contratos, empresas, resumo' };
+  document.querySelector('#tabela-reguas tbody').innerHTML = Object.entries(onde).map(([e, o]) => `<tr><td><code>${e}</code></td><td>${o}</td>${[4, 3, 2, 1, 0].map((n) => `<td>${seloEstatico(n, e, true)}</td>`).join('')}</tr>`).join('');
+  const f = { titulo: 'Exemplo de fonte oficial', url: '#regua', trecho: 'trecho copiado do documento' };
+  document.getElementById('vitrine-selo').append(selo(4, null, { fonte: f }), selo(3, null, { fonte: f, estilo: 'meialua' }), selo(2, null, { fonte: f, estilo: 'wifi' }), selo(1, null, { fonte: f, estilo: 'segmentos' }), selo(0, null, { fonte: f, compacto: true }));
+  document.getElementById('vit-selo-1').append(selo(4, null, { compacto: true, estilo: 'segmentos', fonte: f }));
+  document.getElementById('vitrine-tags').append(...Object.keys(CORES_PEDIDO).map((id) => tagPedido(id, { link: false })));
+  document.getElementById('vitrine-tags-grandes').append(...['P2', 'P5', 'recurso'].map((id) => tagPedido(id, { link: false, grande: true })));
+  document.getElementById('vitrine-partilha').innerHTML = `<button class="botao botao--pequeno botao--partilha" type="button" aria-label="Compartilhar">${ICONE_COMPARTILHAR}</button>`;
+  document.getElementById('vit-selo-2').append(selo(4, null, { estilo: 'segmentos', fonte: f }));
+</script>
+</body>
+</html>

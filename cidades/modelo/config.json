@@ -1,0 +1,50 @@
+{
+ "cidade": "modelo",
+ "uf": "UF",
+ "ibge": "0000000",
+ "cnpj_prefeitura": "",
+ "nome_exibicao": "Sua Cidade",
+ "assinatura": "504faae24a3b0fbea3b2fde4a9dbcdf317eefb3c8400dfa3c5fd0b4a35b30631",
+ "video": "midia/capa-sofa-mudo.mp4",
+ "poster": "midia/capa-sofa-quadro.jpg",
+ "og_image": "midia/og-capa.jpg",
+ "og_image_alt": null,
+ "video_descricao": "Descreva aqui o vídeo da sua cidade.",
+ "contratos": [],
+ "url_publica": "",
+ "atualizado_em": "2026-12-15",
+ "prototipo": true,
+ "sic": {
+  "canal": "",
+  "url": "",
+  "site_pedido": "",
+  "email": "",
+  "telefone": "",
+  "presencial": "",
+  "decreto": "",
+  "decreto_url": "",
+  "prazo": "20 dias, prorrogáveis por mais 10 (Lei 12.527/2011, art. 11)",
+  "prazo_dias": 20,
+  "prorrogacao_dias": 10,
+  "recurso_dias": 10,
+  "recurso": "Lei 12.527/2011, art. 15: 10 dias",
+  "consultado_em": null
+ },
+ "canais": {
+  "diario_oficial": "",
+  "transparencia": "",
+  "contratos": "",
+  "tce": ""
+ },
+ "analytics": {
+  "ga_projeto": null,
+  "ga_proprio": null
+ },
+ "repositorio": "https://github.com/Raincake/fiscaliza-cidades",
+ "ia": {
+  "nome": "",
+  "plano": "",
+  "observacao": "IA usada para catalogar os dados desta cidade."
+ },
+ "replicar_liberado": true
+}
