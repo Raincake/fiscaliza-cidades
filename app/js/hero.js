@@ -14,7 +14,7 @@ function palavra(p, depois, fim) {
   const b = el('button', { type: 'button', class: 'troca__palavra', 'data-troca': p.rotulo, 'aria-haspopup': 'listbox', 'aria-expanded': 'false', 'aria-label': `${p.rotulo}: ${escolhido[1]}` }, ...(inicio ? [el('u', {}, inicio + ' ')] : []), el('span', { class: 'troca__fim' }, el('u', {}, ultima), el('i', { 'aria-hidden': 'true' }), fim));
   const abrir = () => {
     fechaAberto?.();
-    const ops = p.itens.map(([v, t, sem]) => el('button', { type: 'button', role: 'option', class: 'opcoes__item', tabindex: '-1', 'data-valor': v, 'aria-selected': String(v === escolhido[0]), disabled: !!sem, title: sem ? 'Sem dado publicado' : null, onclick: () => { fechar(); if (v === escolhido[0]) return b.focus({ preventScroll: true }); p.ao(v); b.focus({ preventScroll: true }); depois(); } }, t));
+    const ops = p.itens.map(([v, t, sem, nota]) => el('button', { type: 'button', role: 'option', class: 'opcoes__item', tabindex: '-1', 'data-valor': v, 'aria-selected': String(v === escolhido[0]), disabled: !!sem, title: sem ? 'Sem dado publicado' : null, onclick: () => { fechar(); if (v === escolhido[0]) return b.focus({ preventScroll: true }); p.ao(v); b.focus({ preventScroll: true }); depois(); } }, t, nota ? el('small', {}, nota) : null));
     const vivas = ops.filter((o) => !o.disabled);
     const painel = el('div', { class: 'opcoes' + (p.grade ? ' opcoes--grade' : ''), style: p.grade ? `--colunas:${p.grade}` : null }, el('p', { class: 'kicker', 'aria-hidden': 'true' }, p.rotulo), el('div', { role: 'listbox', 'aria-label': p.rotulo, class: 'opcoes__lista' }, ops));
     const fora = (e) => { if (!painel.contains(e.target) && !b.contains(e.target)) fechar(); };
@@ -68,7 +68,7 @@ function passador(ler, depois) {
 /**
  * cfg.id        id do título (aria-labelledby da seção)
  * cfg.kicker    nome do tema ou da aba
- * cfg.frase()   pedaços da pergunta: texto ou { rotulo, itens: [[valor, texto, semDado]], valor, ao(valor), grade }
+ * cfg.frase()   pedaços da pergunta: texto ou { rotulo, itens: [[valor, texto, semDado, nota]], valor, ao(valor), grade }
  *               grade: número de colunas do menu (meses e anos); sem ela, o menu é uma lista
  * cfg.passos()  { atual, anterior, proximo } para as setas acima do gráfico (opcional); cada um é { nome, ao } ou null
  * cfg.dados()   { numero, unidade, texto, forca, ficha, fonte: {titulo, url}, ambar, acao: [texto, href], extra }

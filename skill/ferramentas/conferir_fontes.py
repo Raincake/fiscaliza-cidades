@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """Dupla conferência: baixa as fontes de novo e refaz cada número, sem usar nada do programa que coletou.
 
-Uso:  python3 skill/ferramentas/conferir_fontes.py <cidade> [--sinisa PASTA] [--so-ler]
+Uso:  python3 skill/ferramentas/conferir_fontes.py <cidade> [<tema> …] [--sinisa PASTA] [--so-ler]
 Confere todas as fichas dos temas com coleta automática, inclusive as séries:
   · Tesouro (DCA, RGF, RREO): acha a linha citada na ficha e compara o valor;
   · receita e despesa de cada ano: compara com um segundo documento, o RREO, Anexo 14;
   · Censo, estimativa de população, SIOPS e MDS: consulta a fonte outra vez;
   · SINISA: abre a planilha oficial e lê a coluna do campo citado.
 Grava o resultado em "dupla_conferencia", no arquivo do tema, e termina com erro se algo não bater.
+Os temas com conferencias/<tema>.py usam a função confere(f, c) desse arquivo, que devolve a mesma lista de confere().
 O que foi escrito à mão aparece em "manual": abra a fonte e confira. --so-ler não grava nada. Só biblioteca padrão."""
-import datetime, glob, io, json, os, re, sys, time, urllib.parse, urllib.request, zipfile
+import datetime, glob, importlib, io, json, os, re, sys, time, urllib.parse, urllib.request, zipfile
 from xml.etree import ElementTree as X
 
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
@@ -46,7 +47,7 @@ def planilha(pasta, modulo, ref, campo, ibge):
         achados = {}
         zips = [z for z in glob.glob(os.path.join(pasta, '*.zip')) if os.path.basename(z).startswith(onde)]
         if not zips:
-            return None
+            raise SystemExit(f'Faltam as planilhas do SINISA em {pasta}. Rode antes: python3 skill/ferramentas/coletar_temas.py <cidade> saneamento, ou use --sinisa PASTA.')
         def entra(z):
             for n in z.namelist():
                 if n.lower().endswith('.zip'):
@@ -129,7 +130,12 @@ def confere(f, ibge, pasta):
             v = [i['vl_coluna2'] for i in itens if i['dsItem'].strip().startswith('PERCENTUAL DA RECEITA')]
             r.append((s['periodo'], s['valor'], v[0] if v else None))
         return r
-    if fo.get('api'):  # Censo
+    if fo.get('api') and 'servicodados.ibge.gov.br/api/v3/agregados' in fo['api'] and len(abre(fo['api'])[0]['resultados']) == 1:  # uma série só do IBGE
+        s = {p if len(p) == 4 else f'{p[:4]}-{p[4:]}': v for p, v in abre(fo['api'])[0]['resultados'][0]['series'][0]['serie'].items()}
+        n = lambda v: float(v) if re.fullmatch(r'-?[\d.]+', str(v)) else None
+        r = [(x['periodo'], x['valor'], n(s.get(x['periodo']))) for x in f.get('serie') or [{'periodo': f['periodo'], 'valor': f['valor']}]]
+        return r + ([(f['periodo'], f['valor'], n(s.get(f['periodo'])))] if f.get('serie') else [])
+    if fo.get('api') and 'classificacao' in fo['api']:  # Censo
         for x in abre(fo['api'])[0]['resultados']:
             if next(iter(x['classificacoes'][0]['categoria'].values())).strip().startswith(trecho):
                 return [(f['periodo'], f['valor'], next(iter(x['series'][0]['serie'].values())))]
@@ -163,13 +169,24 @@ def segundo_documento(fichas, ibge):
 def principal():
     if len(sys.argv) < 2:
         raise SystemExit(__doc__)
-    cidade = sys.argv[1]
+    args = sys.argv[1:]
+    if '--sinisa' in args:
+        i = args.index('--sinisa')
+        del args[i:i + 2]
+    cidade, *so = [a for a in args if not a.startswith('--')]
     base = os.path.join(RAIZ, 'cidades', cidade)
-    ibge = str(json.load(open(os.path.join(base, 'config.json'), encoding='utf8'))['ibge'])
+    cfg = json.load(open(os.path.join(base, 'config.json'), encoding='utf8'))
+    ibge = str(cfg['ibge'])
+    aqui = os.path.dirname(os.path.abspath(__file__))
+    sys.path.insert(0, aqui)
     pasta = sys.argv[sys.argv.index('--sinisa') + 1] if '--sinisa' in sys.argv else os.path.join(RAIZ, '_brutos', 'sinisa')
     ruim = 0
     for p in sorted(glob.glob(os.path.join(base, 'temas', '*.json'))):
         d = json.load(open(p, encoding='utf8'))
+        tema = os.path.basename(p)[:-5]
+        if so and tema not in so:
+            continue
+        proprio = importlib.import_module(f'conferencias.{tema}') if os.path.exists(os.path.join(aqui, 'conferencias', tema + '.py')) else None
         ok, difere, manual, n = [], [], [], 0
         for f in d.get('fichas', []):
             r = []
@@ -179,7 +196,7 @@ def principal():
                 rec = next(x for x in d['fichas'] if x['id'] == 'orc_receita')
                 r = [(u, f['valor'], round(confere(rec, ibge, pasta)[0][2] / int(pop), 2))]
             else:
-                r = confere(f, ibge, pasta)
+                r = (proprio.confere(f, {'cidade': cidade, 'ibge': ibge, 'uf': cfg.get('uf'), 'nome': cfg.get('nome_exibicao')}) if proprio else None) or confere(f, ibge, pasta)
             n += len(r)
             erros = [x for x in r if not igual(x[1], x[2])]
             if not r:
@@ -200,7 +217,7 @@ def principal():
         print(f'{cidade}, {d.get("tema")}: {len(ok)} fichas conferem, {len(difere)} diferem, {len(manual)} à mão · {n} valores comparados')
         ruim += len(difere)
         if '--so-ler' not in sys.argv:
-            d['dupla_conferencia'] = {'em': datetime.date.today().isoformat(), 'valores': n, 'ok': ok, 'difere': difere, 'manual': manual, 'avisos': avisos}
+            d['dupla_conferencia'] = {'em': datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=-3))).date().isoformat(), 'valores': n, 'ok': ok, 'difere': difere, 'manual': manual, 'avisos': avisos}
             with open(p, 'w', encoding='utf8') as a:
                 json.dump(d, a, ensure_ascii=False, indent=1)
                 a.write('\n')

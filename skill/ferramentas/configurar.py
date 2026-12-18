@@ -16,7 +16,6 @@ RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 CIDADES = os.path.join(RAIZ, 'cidades')
 IBGE = 'https://servicodados.ibge.gov.br/api/v1/localidades/'
 DCA = 'https://apidatalake.tesouro.gov.br/ords/siconfi/tt/dca?'
-COM_COLETOR = ('orcamento', 'saneamento', 'assistencia')
 # Ordem sugerida: primeiro o que tem coleta automática, depois o que tem fonte testada, por fim o resto.
 ORDEM = ['orcamento', 'saneamento', 'assistencia', 'limpeza', 'saude', 'contratos', 'demografia', 'emprego', 'educacao', 'clima',
          'desigualdade', 'genero', 'habitacao', 'mobilidade', 'digital', 'seguranca', 'urbanas', 'capacitacao', 'regional']
@@ -152,10 +151,13 @@ def do_indice():
 
 def temas(cidade=None):
     cidade = cidade or do_indice()[0]['cidade']
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from coletar_temas import com_programa
+    tem, uf = com_programa(), ler(os.path.join(CIDADES, cidade, 'config.json')).get('uf')
     todos = {t['id']: t for g in ler(os.path.join(CIDADES, cidade, 'temas.json'))['grupos'] for t in g['temas']}
     print(f'Temas de {cidade}, na ordem sugerida. A pessoa pode escolher qualquer um.')
     for n, i in enumerate([*[x for x in ORDEM if x in todos], *[x for x in todos if x not in ORDEM]], 1):
-        obs = 'coleta automática' if i in COM_COLETOR else 'pesquisa guiada pela IA'
+        obs = 'coleta automática' if i in tem and (not tem[i] or uf in tem[i]) else 'pesquisa guiada pela IA'
         print(f'{n:>3}. {todos[i]["nome"]} ({i}): {todos[i]["estado"]}, {obs}')
 
 
@@ -175,8 +177,11 @@ def estado(cidade, tema, novo):
             raise SystemExit(f'Falta cidades/{cidade}/temas/{tema}.json. Pesquise antes de mudar o estado.')
         x = ler(arq)
         ficha = (x.get('destaque') or {}).get('ficha')
-        if not ficha or ficha not in [f['id'] for f in x.get('fichas', [])]:
+        principal = next((c.get('principal') for c in do_indice() if c['cidade'] == cidade), False)
+        if principal and not ficha:
             raise SystemExit('Falta o "destaque" do tema (numero, frase e ficha existente). Veja skill/subskills/temas.md.')
+        if ficha and ficha not in [f['id'] for f in x.get('fichas', [])]:
+            raise SystemExit(f'O "destaque" cita a ficha "{ficha}", que não existe neste tema.')
         t['arquivo'] = f'temas/{tema}.json'
     t['estado'] = novo
     if novo == 'pronto':

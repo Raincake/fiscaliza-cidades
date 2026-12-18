@@ -1,8 +1,11 @@
 // main.js — carrega os dados da cidade e monta a página. Nada de uma cidade fica no código.
 import { empresas } from './empresas.js';
+import { vigentes } from './validade.js';
 import { json, memoria, el, movimentoReduzido, RAIZ, PUBLICADO } from './util.js';
 import * as C from './calculo.js';
 import * as S from './secoes.js';
+import { domino } from './calculadora.js';
+import { abasCidade, somaLimpeza } from './todos-os-temas.js';
 import { selo } from './selo.js';
 import { iniciarNome, redesenharNomes } from './nome.js';
 import { iniciarPaineis } from './paineis.js';
@@ -11,7 +14,6 @@ import { sobre, fontes, ajuda } from './paineis-conteudo.js';
 import { aplicarPadroes } from './dither.js';
 import { iniciarTema } from './tema.js';
 import { iniciarOnda } from './onda.js';
-import { seloEstatico } from './selo.js';
 import * as N from './secoes-novas.js';
 import { iniciarMedicao } from './medicao.js';
 import { iniciarCidades, restaurarRolagem } from './cidades.js';
@@ -39,10 +41,10 @@ function embutidos() {
 async function carregar() {
   const e = embutidos();
   const pega = (nome, opcional) => (e && nome in e ? Promise.resolve(e[nome]) : opcional ? json(base + nome + '.json').catch(() => null) : json(base + nome + '.json'));
-  const [config, dados, fatos, falhas, pedidos, empresas, taxa, contagem, mapa, comparacao, videos, precos, temas] = await Promise.all([
-    pega('config'), pega('dados'), pega('fatos'), pega('falhas-documentais'), pega('pedidos'), pega('empresas'), pega('taxa'), pega('contagem', true), pega('mapas/alagamentos', true), pega('comparacao', true), pega('videos/videos', true), pega('precos', true), carregarTemas(base, e, cidade),
+  const [config, dados, fatos, falhas, pedidos, empresas, taxa, contagem, mapa, comparacao, videos, precos, cadastro, temas] = await Promise.all([
+    pega('config'), pega('dados'), pega('fatos'), pega('falhas-documentais'), pega('pedidos'), pega('empresas'), pega('taxa'), pega('contagem', true), pega('mapas/alagamentos', true), pega('comparacao', true), pega('videos/videos', true), pega('precos', true), pega('cadastro', true), carregarTemas(base, e, cidade),
   ]);
-  return { config, dados, fatos, falhas, pedidos, empresas, taxa, contagem, mapa, comparacao, videos, precos, ...temas, idx: C.indexar(dados) };
+  return { config, dados, fatos: vigentes(fatos), falhas: vigentes(falhas), pedidos: vigentes(pedidos), empresas: vigentes(empresas), taxa, contagem, mapa, comparacao, videos: videos && { ...videos, videos: vigentes(videos.videos) }, precos, cadastro, ...temas, idx: C.indexar(dados) };
 }
 
 function metadados(config) {
@@ -89,12 +91,6 @@ function estadoInicial(ctx) {
   return { estado, salvar };
 }
 
-/** Rodapé: os 5 níveis de confiança, sempre com régua + número + nome. */
-function legendaRodape() {
-  const alvo = document.getElementById('rodape-niveis');
-  alvo.innerHTML = [4, 3, 2, 1, 0].map((n) => `<li>${seloEstatico(n, 'sinal', true)}${n === 3 || n === 1 ? '<span aria-hidden="true">*</span>' : ''}</li>`).join('');
-}
-
 /** Placar "o tamanho das coisas": fica no Resumo da Limpeza urbana; cada número leva ao detalhe. */
 function placar(ctx) {
   const gasto = S.gastoContratos(ctx.idx);
@@ -107,7 +103,7 @@ function placar(ctx) {
     el('ul', { class: 'placar__lista' },
       gasto == null ? item('#falhas', 'Sem número', 'Gasto anual em contratos', S.pesquisada(ctx) ? 'Contratos não encontrados →' : 'Ainda não pesquisado →', 'placar__item--ambar') : item('#contratos', C.brlCurto(gasto).replace(' milhões', ' mi'), 'Gasto anual em contratos', 'Ver contratos →'),
       !ton ? item('#domino', 'Sem número', 'Lixo: R$ por tonelada', S.pesquisada(ctx) ? 'Documento não encontrado →' : 'Ainda não pesquisado →', 'placar__item--ambar') : item('#domino', ton.numero, 'Lixo: R$ por tonelada', 'Abrir a calculadora →'),
-      item('#mapa-alagamentos', 'Sem número', 'Danos dos alagamentos', S.lacunaAlagamento(ctx) ? 'Lacuna, não é zero →' : 'Ainda não pesquisado →', 'placar__item--ambar'),
+      item(N.temMapa(ctx) ? '#mapa-alagamentos' : '#falhas', 'Sem número', 'Danos dos alagamentos', S.lacunaAlagamento(ctx) ? 'Lacuna, não é zero →' : 'Ainda não pesquisado →', 'placar__item--ambar'),
       item('#falhas', String(ctx.falhas.length), 'Informações sem documento', 'Ver o que falta →'),
       item('#domino', `${semNumero} de ${C.ETAPAS.length}`, 'Etapas sem números oficiais', 'Abrir a conta →'),
       item('#pedido', String(ctx.pedidos.filter((p) => /^P\d/.test(p.id)).length), 'Pedidos prontos', 'Copiar e enviar →')),
@@ -128,7 +124,6 @@ async function iniciar() {
   aplicarPadroes();
   iniciarTema(() => { aplicarPadroes(); redesenharNomes(); });
   iniciarOnda();
-  legendaRodape();
   iniciarMenu();
 
   let ctx;
@@ -139,7 +134,7 @@ async function iniciar() {
   }
   // Data da última atualização: a mais recente entre o config e as conferências das fichas (fonte.consultado_em).
   // Assim, quem atualiza um dado não precisa lembrar de mudar o rodapé.
-  ctx.config.atualizado_em = [ctx.config.atualizado_em, ...ctx.dados.map((f) => f.fonte?.consultado_em)]
+  ctx.config.atualizado_em = [ctx.config.atualizado_em, ...ctx.dados.map((f) => f.fonte?.consultado_em), ...Object.values(ctx.temaDados || {}).map((d) => d.coletado_em)]
     .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d || '')).sort().at(-1) || ctx.config.atualizado_em;
   S.definirContratos(ctx.config.contratos);
   metadados(ctx.config);
@@ -150,23 +145,30 @@ async function iniciar() {
   ctx.etapasPadrao = C.ETAPAS.filter((e) => C.ligadaPorPadrao(e, ctx.idx)).map((e) => e.id);
   ctx.total = S.tenta(() => C.cascata(ctx.idx, new Set(ctx.etapasPadrao)).total, { min: 0, provavel: 0, max: 0 });
   Object.assign(ctx, estadoInicial(ctx));
+  document.getElementById('atualizado').parentElement.hidden = !ctx.dados.length && !Object.keys(ctx.temaDados || {}).length; // cidade vazia não tem data de dados
   document.getElementById('atualizado').textContent = ctx.config.atualizado_em.split('-').reverse().join('/');
 
   // Cartão da Limpeza urbana na entrada da cidade: a mesma soma da aba Contratos.
   const gasto = S.gastoContratos(ctx.idx), nc = (ctx.config.contratos || ['', '', '', '']).length;
   ctx.limpeza = gasto == null ? { numero: 'Sem número', ambar: true, frase: S.pesquisada(ctx) ? 'Os contratos de lixo e limpeza ainda não foram encontrados.' : 'Os contratos de lixo e limpeza ainda não foram pesquisados.', fonte: 'Ver o que falta' } : { numero: C.brlCurto(gasto), frase: `por ano em ${nc} contratos de lixo e limpeza.`, fonte: `Soma de ${nc} contratos oficiais`, forca: 4 };
   // Uma página por tema aberto, criada a partir de temas.json.
-  const vagaTemas = document.getElementById('abas-temas');
+  const vagaTemas = document.getElementById('abas-temas'), somas = [];
+  if (ctx.limpeza && S.pesquisada(ctx)) somas.push([todos(ctx).find((x) => x.id === 'limpeza') || { id: 'limpeza', nome: 'Limpeza urbana' }, somaLimpeza(ctx)]);
   for (const t of todos(ctx).filter((x) => ctx.temaDados[x.id] && estadoVisivel(x) !== 'na fila')) {
     try {
-      const { nav, paineis } = abasTema(ctx, t);
+      const { nav, paineis, soma } = abasTema(ctx, t);
       document.getElementById('navegacao').append(nav);
       vagaTemas.append(...paineis);
+      somas.push([t, soma]);
     } catch (e) { console.error(`tema ${t.id}:`, e); }
   }
-  document.addEventListener('fc:aba', (e) => { if (e.detail.modo !== 'tema') gravarURL(null); });
+  // "Todos os temas" tem as mesmas abas, somando os temas abertos.
+  if (somas.length) { const { nav, paineis } = abasCidade(ctx, somas); document.getElementById('navegacao').prepend(nav); vagaTemas.append(...paineis); }
+  // Mapa só aparece com dado de lugar: ponto com coordenada.
+  if (!N.temMapa(ctx)) document.getElementById('tab-mapas').remove();
+  document.addEventListener('fc:aba', (e) => { if (e.detail.modo !== 'tema') gravarURL(null); document.getElementById('rodape-convite').hidden = e.detail.nome === 'replicar'; }); // na tela do convite, ele some do rodapé
 
-  const montar = [['s-cidade', entrada], ['s-historia', S.historia], ['s-resumo', S.resumo], ['s-fatos', S.fatos], ['s-taxa', S.taxa], ['s-dinheiro', S.dinheiro], ['s-domino', S.domino], ['s-empresas', empresas], ['s-falhas', S.falhas], ['s-cobertura', S.cobertura], ['s-pedido', S.pedido], ['s-mapa', N.mapa], ['s-compartilhar', N.compartilhar], ['s-videos', N.videos], ['s-comparar', N.comparar], ['s-replicar', N.replicar]];
+  const montar = [['s-cidade', entrada], ['s-resumo', S.resumo], ['s-fatos', S.fatos], ['s-taxa', S.taxa], ['s-dinheiro', S.dinheiro], ['s-domino', domino], ['s-empresas', empresas], ['s-falhas', S.falhas], ['s-cobertura', S.cobertura], ['s-pedido', S.pedido], ['s-mapa', N.mapa], ['s-compartilhar', N.compartilhar], ['s-videos', N.videos], ['s-comparar', N.comparar], ['s-replicar', N.replicar]];
   for (const [id, fn] of montar) {
     try { document.getElementById(id).replaceChildren(fn(ctx)); } catch (e) { console.error(`seção ${id}:`, e); document.getElementById(id).replaceChildren(el('div', { class: 'cartao cartao--ambar' }, el('p', { class: 'tema' }, 'Dados ainda não coletados'), el('p', {}, `Esta parte ainda não tem os documentos de ${ctx.config.nome_exibicao}. Sem fonte, nada aparece.`), el('a', { href: '#falhas' }, 'Ver o que falta e os pedidos prontos →'))); }
   }

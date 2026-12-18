@@ -7,15 +7,16 @@ import * as C from './calculo.js';
 import { hero, detalhe, dobra, chips } from './hero.js';
 import { colunas, linhas, barras, mapaAreas, tabela, aoTerLargura } from './graficos.js';
 import { TEXTOS } from './temas-textos.js';
+import { MESES, nomeP, nf, emReais, cemReais, partes, curto, valorTxt, soNumero, variosPorAno } from './formato.js';
+import { listaIndicadores, lacunasDe, contaMotivos, secoesFalta, botaoCopiar } from './partes-tema.js';
+import { NOMES } from './indicadores.js';
 
-const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-const nomeP = (p, curto) => { const [a, m] = String(p).split('-'); return m ? (curto ? `${MESES[m - 1].slice(0, 3)}/${a.slice(2)}` : `${MESES[m - 1]} de ${a}`) : a; };
-const nf = (v, d = 0) => v.toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
-const emReais = (f) => f.unidade.startsWith('R$');
-/** "R$ 1,51 bilhão" → número e unidade, para o número grande. */
-export const partes = (v) => { const t = C.brlCurto(v).replace(/ /g, ' ').match(/^(-?R\$ ?[\d.,]+)\s*(.*)$/); return t ? { numero: t[1], unidade: t[2] } : { numero: C.brlCurto(v), unidade: '' }; };
-const curto = (v) => (v < 0 ? '−' : '') + C.brlCurto(Math.abs(v)).replace(/ milhões| milhão/, ' mi').replace(/ bilhões| bilhão/, ' bi');
-const valorTxt = (f, v) => (v === null || v === undefined ? 'sem dado' : f.unidade === 'R$/hab.' ? `R$ ${nf(v)} por morador` : emReais(f) ? curto(v) + f.unidade.replace(/^R\$/, '').replace('/mês', ' por mês') : f.unidade === '%' ? `${nf(v, 1)}%` : `${nf(v, v % 1 ? 1 : 0)} ${f.unidade.replace('t/ano', 'toneladas por ano')}`);
+export { partes };
+
+const slugEstado = { pronto: 'pronto', 'em revisão': 'revisao', 'na fila': 'fila' };
+/** Momento da coleta mais nova entre os temas abertos. A hora só existe quando o programa a gravou (coletado_as). */
+const ultimaColeta = (ctx) => { const l = Object.values(ctx.temaDados || {}).map((d) => d.coletado_as || d.coletado_em); if (ctx.dados?.length) l.push(ctx.config.atualizado_em); return l.filter(Boolean).sort().at(-1); };
+const dataHora = (q) => data(q.slice(0, 10)) + (q.length > 10 ? `, ${q.slice(11, 16)}` : '');
 
 export const todos = (ctx) => (ctx.temas?.grupos || []).flatMap((g) => g.temas);
 /** O estado que a tela pode mostrar: na página publicada, só "pronto" passa. */
@@ -29,7 +30,7 @@ export async function carregarTemas(base, e, cidade) {
   const temas = await pega('temas');
   const lista = (temas?.grupos || []).flatMap((g) => g.temas).filter((t) => t.arquivo && estadoVisivel(t) !== 'na fila');
   const temaDados = {};
-  await Promise.all(lista.map(async (t) => { const d = await pega(t.arquivo.replace(/\.json$/, '')); if (d) temaDados[t.id] = d; }));
+  await Promise.all(lista.map(async (t) => { const d = await pega(t.arquivo.replace(/\.json$/, '')); if (d?.destaque?.ficha) temaDados[t.id] = d; })); // sem destaque, o tema só empresta os números à comparação de outra cidade
   let vizinhas = e?.vizinhas || null;
   if (!e && lista.length) {
     const indice = await json(`${RAIZ}cidades/indice.json`).catch(() => null);
@@ -63,18 +64,22 @@ export function entrada(ctx) {
     el('p', { class: 'suave' }, 'Cada tema começa com um número e a fonte dele. Escolha um para ver o resto.'),
     ab.length ? el('div', { class: 'cartoes-tema' }, ab.map(cartao)) : el('p', { class: 'cartao cartao--ambar', style: 'margin:24px 0' }, el('span', {}, el('strong', {}, 'Ainda sem dados. '), 'Nenhum tema desta cidade foi pesquisado. Os temas aparecem aqui quando ficarem prontos. ', el('a', { href: '#replicar' }, 'Como montar a página da cidade →'))),
     fila.length ? el('p', { class: 'suave entrada__fila' }, el('strong', {}, 'Na fila, ainda sem pesquisa: '), fila.map((t) => t.nome.toLowerCase()).join(', '), '.') : null,
-    el('div', { class: 'acoes' }, ctx.limpeza && !ctx.limpeza.ambar ? el('a', { class: 'botao', href: '#parte-1' }, 'Começar pela história do lixo →') : null, el('a', { class: 'botao', href: '#comparar' }, 'Comparar cidades →')));
+    el('div', { class: 'acoes' }, el('a', { class: 'botao', href: '#comparar' }, 'Comparar cidades →')));
 }
 
 // ---------------- Cabeçalho: seletor de tema ----------------
 export function iniciarSeletor(ctx) {
   const botao = document.getElementById('botao-temas'), painel = document.getElementById('menu-temas'), nome = document.getElementById('tema-atual');
   if (!ctx.temas) { botao.hidden = true; return; }
-  const linha = (t) => el('li', {}, aberto(ctx, t)
-    ? el('a', { href: hrefTema(t.id), 'data-tema-id': t.id }, el('span', {}, t.nome), el('small', { class: estadoVisivel(t) === 'pronto' ? 'pronto' : 'revisao' }, estadoVisivel(t)))
-    : el('span', { class: 'na-fila' }, el('span', {}, t.nome), el('small', {}, 'na fila')));
+  // A bolinha nunca é a única pista: cheia, meia e vazada, com o estado em texto para leitor de tela e a legenda embaixo.
+  const estado = (t) => (aberto(ctx, t) ? estadoVisivel(t) : 'na fila');
+  const bolinha = (e) => el('span', { class: `bolinha bolinha--${slugEstado[e]}`, 'aria-hidden': 'true' });
+  const linha = (t) => { const e = estado(t), c = [bolinha(e), el('span', {}, t.nome), el('span', { class: 'visualmente-oculto' }, `, ${e}`)]; return el('li', {}, e === 'na fila' ? el('span', { class: 'na-fila' }, c) : el('a', { href: hrefTema(t.id), 'data-tema-id': t.id }, c)); };
+  const usados = new Set(todos(ctx).map(estado)), quando = ultimaColeta(ctx);
   painel.replaceChildren(el('div', { class: 'menu-temas__grade' }, ctx.temas.grupos.map((g) => el('div', {}, el('h2', {}, g.nome), el('ul', {}, g.temas.map(linha))))),
-    el('p', { class: 'menu-temas__pe' }, el('a', { href: '#cidade' }, `Todos os temas de ${ctx.config.nome_exibicao} →`)));
+    el('div', { class: 'menu-temas__pe' }, el('a', { href: '#cidade' }, `Todos os temas de ${ctx.config.nome_exibicao} →`),
+      quando ? el('p', { class: 'menu-temas__data' }, `Dados atualizados em ${dataHora(quando)}`) : null,
+      el('ul', { class: 'menu-temas__legenda', 'aria-label': 'Legenda' }, Object.keys(slugEstado).filter((e) => usados.has(e)).map((e) => el('li', {}, bolinha(e), e === 'na fila' ? 'na fila, sem pesquisa' : e)))));
   const abrir = (ab, foco) => { painel.hidden = !ab; botao.setAttribute('aria-expanded', String(ab)); if (ab) (painel.querySelector('[aria-current]') || painel.querySelector('a'))?.focus({ preventScroll: true }); else if (foco) botao.focus(); };
   botao.addEventListener('click', (e) => { e.stopPropagation(); abrir(painel.hidden); });
   painel.addEventListener('click', (e) => { e.stopPropagation(); if (e.target.closest('a')) abrir(false); });
@@ -86,7 +91,7 @@ export function iniciarSeletor(ctx) {
   });
   document.addEventListener('fc:aba', (e) => {
     const t = todos(ctx).find((x) => x.id === e.detail.tema);
-    nome.textContent = t ? t.nome : 'Escolher';
+    nome.textContent = t ? t.nome : ['cidade', 'comparar'].includes(e.detail.modo) ? 'Todos os temas' : 'Escolher';
     painel.querySelectorAll('[data-tema-id]').forEach((a) => (a.dataset.temaId === t?.id ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
   });
 }
@@ -118,13 +123,16 @@ function dica(d, ev, alvo) {
   caixaDica.style.top = y + 'px';
 }
 
+/** Total que cresce com o tamanho da cidade. Parte, valor por morador, nota e média não entram. */
+const quantidade = (f) => !/^(%|R\$\/hab\.|R\$\/mês|anos|pontos|pessoas por casa|milímetros|salários mínimos|mortes por mil.*|de \d.*|áreas)$/.test(f.unidade) && !/^(reg_|mob_veiculos_100hab|emp_vai_e_vem)/.test(f.id);
+
 export function paginaTema(ctx, t) {
   const X = ctx.temaDados[t.id], nome = ctx.config.nome_exibicao, cidade = ctx.config.cidade;
   const fichas = X.fichas.filter((f) => (f.forca ?? 0) >= 2); // nível 1 e 0 não entram em número, gráfico nem tabela
   const T = TEXTOS[t.id] || { antes: 'Qual é o número de ', itens: Object.fromEntries(fichas.map((f) => [f.id, f.afirmacao[0].toLowerCase() + f.afirmacao.slice(1)])), acao: 'Ver os números ↓' };
   const opcoes = Object.entries(T.itens).filter(([id]) => fichas.some((f) => f.id === id && f.valor !== null));
   const ini = location.hash === `#tema-${t.id}` ? daURL() : {};
-  const S = { ind: opcoes.some(([id]) => id === ini.ind) ? ini.ind : opcoes.some(([id]) => id === X.destaque.ficha) ? X.destaque.ficha : opcoes[0][0], per: ini.per || null, real: !!ini.real, ano: 'tudo', tres: true, area: null };
+  const S = { ind: opcoes.some(([id]) => id === ini.ind) ? ini.ind : opcoes.some(([id]) => id === X.destaque.ficha) ? X.destaque.ficha : opcoes[0][0], per: ini.per || null, real: !!ini.real, ano: 'tudo', area: null };
   const ipca = X.extra?.ipca_dezembro, fim = ipca && Object.keys(ipca).sort().at(-1);
   const corr = (f, p, v) => (S.real && ipca?.[p] && f.unidade === 'R$' ? v * (ipca[fim] / ipca[p]) : v);
   const ficha = () => fichas.find((f) => f.id === S.ind);
@@ -136,33 +144,48 @@ export function paginaTema(ctx, t) {
   const meu = () => location.hash === `#tema-${t.id}` || document.getElementById(`aba-tema-${t.id}`)?.contains(document.getElementById(location.hash.slice(1)));
   const salvar = () => { if (meu()) gravarURL(JSON.stringify([S.ind, S.per, S.real]) === padrao ? null : S); };
   document.addEventListener('fc:aba', (e) => { if (e.detail.nome === `tema-${t.id}`) salvar(); });
-  const vizinhas = () => Object.entries(ctx.vizinhas).filter(([, c]) => c.temas[t.id]?.[S.ind]).map(([id, c]) => ({ id, nome: c.nome, f: { ...ficha(), ...c.temas[t.id][S.ind] } }));
+  // "Ver o número": abre o Resumo já no indicador; com vários, abre a lista completa com as fontes.
+  document.addEventListener('fc:ver', (e) => {
+    if (e.detail.tema !== t.id) return;
+    location.hash = `#tema-${t.id}`;
+    if (e.detail.ficha) { S.ind = e.detail.ficha; S.ano = 'tudo'; acerta(); topo.atualizar(); return; }
+    if (listaTodos.matches('details')) listaTodos.open = true;
+    setTimeout(() => listaTodos.scrollIntoView({ block: 'start' }), 60);
+  });
+  const umSo = () => serie().length < 2; // um período só: sem linha, sem setas e sem filtro
   const escolherP = (p) => { S.per = p; topo.atualizar(); };
 
   // A fonte do ano escolhido é o mesmo relatório do Tesouro, com o ano trocado no endereço.
   const fonteDe = (f) => ({ ...f.fonte, titulo: f.fonte.titulo.replace(/ · /g, ', '), url: f.serie && S.per && !mensal() ? f.fonte.url.replace(/an_exercicio=\d{4}/, `an_exercicio=${S.per}`) : f.fonte.url });
   function dados() {
     const f = ficha(), s = serie(), i = s.findIndex((x) => x.p === S.per), v = i >= 0 ? s[i].v : f.valor;
-    const ant = mensal() ? s.find((x) => x.p === `${S.per.slice(0, 4) - 1}${S.per.slice(4)}`) : s[i - 1];
-    const pct = f.unidade === '%', n = emReais(f) ? partes(v) : pct ? { numero: nf(v), unidade: 'de cada 100' } : { numero: nf(v), unidade: '' };
+    const ant = (mensal() && s.find((x) => x.p === `${S.per.slice(0, 4) - 1}${S.per.slice(4)}`)) || s[i - 1];
+    const pct = f.unidade === '%', n = emReais(f) ? partes(v) : cemReais(f) ? { numero: `R$ ${nf(v)}`, unidade: 'de cada R$ 100' } : pct ? { numero: nf(v), unidade: 'de cada 100' } : { numero: (v > 0 && s.some((x) => x.v < 0) ? '+' : '') + nf(v, v % 1 ? 1 : 0).replace('-', '−'), unidade: '' };
     let texto = '';
-    if (ant && ant.v) {
-      const d = (v / ant.v - 1) * 100, quando = nomeP(ant.p), infl = f.unidade === 'R$' && ipca ? (S.real ? ', já descontada a inflação' : ', sem descontar a inflação') : '';
+    if (ant && (ant.v < 0 || v < 0)) texto = `Em ${nomeP(ant.p)}, foram ${valorTxt(f, ant.v)}.`; // saldo: porcentagem não faz sentido com número negativo
+    else if (ant && pct) texto = nf(ant.v) === nf(v) ? `Quase igual a ${nomeP(ant.p)}.` : `Em ${nomeP(ant.p)}, ${cemReais(f) ? `eram R$ ${nf(ant.v)} de cada R$ 100` : `eram ${nf(ant.v)} de cada 100`}.`;
+    else if (ant && !emReais(f) && Math.max(ant.v, v) < 100) texto = ant.v === v ? `Igual a ${nomeP(ant.p)}.` : `${T.liga?.[S.ind] ? 'Até' : 'Em'} ${nomeP(ant.p)}, ${ant.v === 1 ? 'foi' : 'foram'} ${valorTxt(f, ant.v)}.`; // número pequeno: porcentagem exagera a mudança
+    else if (ant && ant.v) {
+      const d = (v / ant.v - 1) * 100, quando = nomeP(ant.p), infl = emReais(f) ? (S.real && ipca && f.unidade === 'R$' ? ', já descontada a inflação' : ', sem descontar a inflação') : '';
       texto = Math.abs(d) < 1 ? `Quase igual a ${quando}${infl}.` : `${nf(Math.abs(d))}% a ${d > 0 ? 'mais' : 'menos'} que em ${quando}${infl}.`;
-    } else if (!s.length) { const o = vizinhas(); if (o.length) texto = o.map((c) => `Em ${c.nome}, ${pct ? nf(c.f.valor) : valorTxt(f, c.f.valor)}`).join('. ') + '.'; } else texto = 'É o começo da série: não há período anterior para comparar.';
+    } else if (umSo()) texto = `Único ano disponível${f.periodo ? `: ${nomeP(s[0]?.p || f.periodo)}` : ''}.`;
+    else texto = ant ? `Em ${nomeP(ant.p)}, ${ant.v === 1 ? 'foi' : 'foram'} ${valorTxt(f, ant.v)}.` : 'É o começo da série: não há período anterior para comparar.';
+    // Aviso escrito na ficha da cidade: muda a leitura da linha inteira, por isso fica junto do número.
+    if (f.aviso_serie) texto += ` ${f.aviso_serie}`;
+    if (T.avisos?.[f.id]) texto += ` ${T.avisos[f.id]}`;
     // Repasses internos: dinheiro que um órgão da prefeitura paga a outro. A pessoa precisa saber se o total conta isso.
     const ri = f.repasses, interno = ri?.serie.find((x) => x.periodo === S.per)?.valor;
     if (interno) texto += ` ${ri.incluidos ? 'Inclui' : 'Ficam de fora'} ${curto(corr(f, S.per, interno))} que um órgão da prefeitura paga a outro.`;
     const u = fonteDe(f);
     return { ...n, texto, forca: f.forca, ficha: { ...f, fonte: u }, fonte: u, acao: [T.acao, `#detalhe-${t.id}`] };
   }
-  const barrasCidades = () => barras([{ nome, f: ficha(), aqui: true }, ...vizinhas()].sort((a, b) => b.f.valor - a.f.valor).map((c, i, l) => ({ nome: c.nome, aqui: c.aqui, txt: ficha().unidade === '%' ? nf(c.f.valor) : valorTxt(ficha(), c.f.valor), pct: ficha().unidade === '%' ? c.f.valor : (c.f.valor / l[0].f.valor) * 100 })));
   const grafico = (alvo, primeira) => {
     const s = serie(), f = ficha();
-    if (!s.length) return alvo.replaceChildren(barrasCidades());
+    // Só a cidade principal: as vizinhas ficam na aba Comparar. Um período só não vira gráfico; parte de 100 vira uma barra.
+    if (umSo()) { const v = s[0]?.v ?? f.valor; return alvo.replaceChildren(...(f.unidade === '%' && v >= 0 && v <= 100 ? [barras([{ nome: NOMES[f.id]?.[0] || nome, aqui: true, txt: cemReais(f) ? `R$ ${nf(v)} de R$ 100` : `${nf(v)} de 100`, pct: v }])] : [])); }
     const rotulo = `${T.antes}${T.itens[S.ind]}: ${nome}`;
     if (s.length > 8) linhas(alvo, [{ nome, cor: 'var(--cid-1)', pts: s }], { escolhido: S.per, aoEscolher: escolherP, altura: 210, animar: primeira, nomeP, fmt: (v) => nf(v, f.unidade === '%' ? 1 : 0), rotulo });
-    else colunas(alvo, s.map((x) => ({ ...x, txt: valorTxt(f, x.v) })), { escolhido: S.per, aoEscolher: escolherP, altura: 210, animar: primeira, rotulo });
+    else colunas(alvo, s.map((x) => ({ ...x, rotulo: nomeP(x.p, true), txt: soNumero(f, x.v) })), { escolhido: S.per, aoEscolher: escolherP, altura: 210, animar: primeira, rotulo });
   };
 
   const doDetalhe = []; // partes que se refazem quando a pergunta muda
@@ -170,14 +193,15 @@ export function paginaTema(ctx, t) {
   const topo = hero({
     id: `t-tema-${t.id}`, kicker: t.nome, aviso: estadoVisivel(t) === 'em revisão' ? 'em revisão' : null, dados, grafico,
     frase: () => {
-      const s = serie(), p = [T.antes, { rotulo: 'O que ver', itens: opcoes, valor: S.ind, ao: (v) => { S.ind = v; acerta(); } }];
-      if (s.length && mensal()) {
+      const s = serie(), p = [T.antes, { rotulo: 'O que ver', itens: opcoes, valor: S.ind, ao: (v) => { S.ind = v; S.ano = 'tudo'; acerta(); } }];
+      const liga = T.liga?.[S.ind] || ' em ';
+      if (umSo()) p.push(s[0]?.p || ficha().periodo ? `${liga}${nomeP(s[0]?.p || ficha().periodo)}?` : '?');
+      else if (mensal()) {
         // Mês e ano em menus separados. Mês sem dado aparece apagado; ao trocar o ano, fica o mesmo mês ou o mais perto que existe.
         const [a, m] = S.per.split('-'), tem = new Set(s.map((x) => x.p)), doAno = (ano) => s.filter((x) => x.p.startsWith(ano)).map((x) => x.p);
-        p.push(' em ', { rotulo: `Mês de ${a}`, grade: 3, itens: MESES.map((n, i) => { const k = `${a}-${String(i + 1).padStart(2, '0')}`; return [k, n, !tem.has(k)]; }), valor: S.per, ao: (v) => { S.per = v; } },
+        p.push(liga, { rotulo: `Mês de ${a}`, grade: 3, itens: MESES.map((n, i) => { const k = `${a}-${String(i + 1).padStart(2, '0')}`; return [k, n, !tem.has(k)]; }), valor: S.per, ao: (v) => { S.per = v; } },
           ' de ', { rotulo: 'Ano', grade: 2, itens: [...new Set(s.map((x) => x.p.slice(0, 4)))].map((x) => [x, x]), valor: a, ao: (v) => { const l = doAno(v); S.per = l.includes(`${v}-${m}`) ? `${v}-${m}` : `${v}-${m}` > l.at(-1) ? l.at(-1) : l[0]; } }, '?');
-      } else if (s.length) p.push(' em ', { rotulo: 'Ano', grade: 2, itens: s.map((x) => [x.p, nomeP(x.p)]), valor: S.per, ao: (v) => { S.per = v; } }, '?');
-      else p.push(ficha().periodo ? ` em ${ficha().periodo}?` : '?');
+      } else p.push(liga, { rotulo: 'Ano', grade: 2, itens: s.map((x) => [x.p, nomeP(x.p)]), valor: S.per, ao: (v) => { S.per = v; } }, '?');
       return p;
     },
     passos: () => {
@@ -215,42 +239,56 @@ export function paginaTema(ctx, t) {
     pintar(true);
     partesD.push(el('section', { class: 'parte-detalhe' }, titulo, intro, alvo, resumoArea, el('div', { class: 'linha-fonte' }, selo(A.forca, A, { estilo: 'segmentos' }), link(A.fonte.url, A.fonte.titulo + ' ↗'))), tab);
   }
-  // Séries com muitos períodos: linha grande com filtro de ano e comparação entre cidades.
-  if (opcoes.some(([id]) => (fichas.find((f) => f.id === id).serie || []).length > 8)) {
-    const alvo = el('div', { class: 'g' }), titulo = el('h4', {}), chave = el('div', {});
-    const anos = [...new Set(opcoes.flatMap(([id]) => serie(fichas.find((f) => f.id === id)).map((x) => x.p.slice(0, 4))))].sort();
-    const corta = (s) => (S.ano === 'tudo' ? s : s.filter((x) => x.p.startsWith(S.ano)));
-    const pintar = (primeira) => {
-      titulo.textContent = `Mês a mês: ${T.antes.toLowerCase()}${T.itens[S.ind]}`;
-      const ss = [{ nome, cor: 'var(--cid-1)', pts: corta(serie()) }, ...(S.tres ? vizinhas().map((c, i) => ({ nome: c.nome, cor: `var(--cid-${i + 2})`, pts: corta(serie(c.f)) })) : [])];
-      if (alvo.clientWidth && ss[0].pts.length > 1) linhas(alvo, ss, { escolhido: S.per, aoEscolher: escolherP, altura: 300, animar: primeira === true, nomeP, fmt: (v) => nf(v), rotulo: titulo.textContent });
-    };
-    aoTerLargura(alvo, pintar);
-    doDetalhe.push(() => pintar());
-    partesD.push(el('div', { class: 'filtros-detalhe' }, chips('Período', [['tudo', 'Tudo'], ...anos.map((a) => [a, a])], S.ano, (v) => { S.ano = v; pintar(true); tab(); }), Object.keys(ctx.vizinhas).length ? chips('Cidades', [[true, 'Todas'], [false, `Só ${nome}`]], S.tres, (v) => { S.tres = v; pintar(true); }) : null),
-      el('section', { class: 'parte-detalhe' }, titulo, el('p', { class: 'suave' }, 'O número é da quantidade, não da parte da população: cidade maior tende a ter mais. Toque na linha para escolher o mês.'), alvo));
-    // Mês que a fonte não publicou não entra na linha: a página diz quais são.
-    const buracos = () => { const ps = serie().map((x) => x.p).filter((p) => /^\d{4}-\d{2}$/.test(p)), faltam = []; for (let [a, m] = ps[0]?.split('-').map(Number) || [0, 0], k = ps[0]; k && k < ps.at(-1); m === 12 ? (a++, m = 1) : m++, k = `${a}-${String(m).padStart(2, '0')}`) if (!ps.includes(k)) faltam.push(nomeP(k)); return faltam; };
-    const n = el('section', { class: 'parte-detalhe' });
-    const tab = () => { const v = vizinhas().map((c) => ({ nome: c.nome, m: new Map(serie(c.f).map((x) => [x.p, x.v])) }));
-      n.replaceChildren(...[buracos().length ? el('p', { class: 'suave' }, `Sem dado publicado: ${buracos().join(', ')}. A linha passa direto por ${buracos().length === 1 ? 'esse mês' : 'esses meses'}.`) : null, el('h4', {}, 'Os números de cada mês')].filter(Boolean), tabela('Valores por mês', ['Mês', nome, ...v.map((c) => c.nome)], corta(serie()).reverse().map((x) => Object.assign([nomeP(x.p), nf(x.v), ...v.map((c) => (c.m.has(x.p) ? nf(c.m.get(x.p)) : 'não publicado'))], { marcada: x.p === S.per })))); };
-    tab(); doDetalhe.push(tab);
-    partesD.push(n);
-  }
-  // Todos os indicadores do tema.
-  const anuais = fichas.filter((f) => (f.serie || []).length > 2 && f.serie.every((s) => /^\d{4}$/.test(s.periodo)));
-  if (anuais.length > 3) {
-    const ps = [...new Set(anuais.flatMap((f) => f.serie.map((s) => s.periodo)))].sort();
-    partesD.push(vivo(() => [el('h4', {}, 'Ano a ano, todos os indicadores'), S.real ? el('p', { class: 'suave' }, `Valores em reais de ${fim}.`) : null, tabela('Indicadores por ano', ['Indicador', ...ps], anuais.map((f) => Object.assign([f.afirmacao.replace(/ em 20\d\d(?=[.,]|$)/, '').replace(/do orçamento de 20\d\d/, 'do orçamento de cada ano').replace(/(no fim|das despesas|pagos|arrecadou) (de|em) 20\d\d/g, (_, a, b) => `${a} ${b} cada ano`).replace(/,\s*(?=[.,]|$)/g, ''), ...ps.map((p) => { const s = f.serie.find((x) => x.periodo === p); return s ? valorTxt(f, corr(f, p, s.valor)) : 'sem dado'; })], { marcada: f.id === S.ind })))]));
-  }
+  // Período a período, do indicador escolhido. Um período só: a parte some. O filtro de ano só existe em série mensal.
+  const maiuscula = (x) => x.replace(/^./, (y) => y.toLowerCase()), perg = () => maiuscula(T.antes + T.itens[S.ind]).replace(/,$/, '');
+  const doFiltro = (s) => (S.ano === 'tudo' ? s : s.filter((x) => x.p.startsWith(S.ano)));
+  // O desenho fica no mesmo elemento: ao andar com as setas do teclado, o foco não se perde.
+  const alvoG = el('div', { class: 'g' }), tituloG = el('h4', {}), introG = el('p', { class: 'suave' }), filtroG = el('div', { class: 'filtros-detalhe' });
+  const linhaGrande = el('section', { class: 'parte-detalhe' }, filtroG, tituloG, introG, alvoG);
+  let filtroDe = null;
+  const pintarG = (primeira) => {
+    const s = serie();
+    linhaGrande.hidden = s.length <= 8; // até 8 períodos, o gráfico do topo já mostra tudo
+    if (linhaGrande.hidden) return;
+    const meses = variosPorAno(s), anos = meses ? [...new Set(s.map((x) => x.p.slice(0, 4)))].filter((a) => s.filter((x) => x.p.startsWith(a)).length > 1) : [];
+    const nova = filtroDe !== S.ind;
+    if (nova) {
+      filtroDe = S.ind;
+      filtroG.replaceChildren(...(anos.length > 1 ? [chips('Período', [['tudo', 'Tudo'], ...anos.map((a) => [a, a])], S.ano, (v) => {
+        S.ano = v; filtroDe = S.ind;
+        if (v !== 'tudo' && !S.per.startsWith(v)) S.per = doFiltro(serie()).at(-1).p; // o número do topo entra no ano escolhido
+        topo.atualizar(); pintarG(true);
+      })] : []));
+    }
+    // Trocou o período no topo para fora do ano filtrado: o filtro abre de novo.
+    if (S.ano !== 'tudo' && !S.per.startsWith(S.ano)) { S.ano = 'tudo'; filtroDe = null; return pintarG(primeira); }
+    tituloG.textContent = `${meses ? 'Mês a mês' : 'Ano a ano'}: ${perg()}`;
+    introG.textContent = `Toque na linha para escolher o ${meses ? 'mês' : 'ano'}.`;
+    if (alvoG.clientWidth) linhas(alvoG, [{ nome, cor: 'var(--cid-1)', pts: doFiltro(s) }], { escolhido: S.per, aoEscolher: escolherP, altura: 300, animar: primeira === true || nova, nomeP, fmt: (v) => nf(v, ficha().unidade === '%' ? 1 : 0), rotulo: tituloG.textContent });
+  };
+  aoTerLargura(alvoG, pintarG);
+  doDetalhe.push(() => pintarG());
+  pintarG();
+  // Mês que a fonte não publicou não entra na linha: a página diz quais são.
+  const buracos = () => { const ps = variosPorAno(serie()) ? serie().map((x) => x.p).filter((p) => /^\d{4}-\d{2}$/.test(p)) : [], faltam = []; for (let [a, m] = ps[0]?.split('-').map(Number) || [0, 0], k = ps[0]; k && k < ps.at(-1); m === 12 ? (a++, m = 1) : m++, k = `${a}-${String(m).padStart(2, '0')}`) if (!ps.includes(k)) faltam.push(nomeP(k)); return faltam; };
+  const numerosPeriodo = vivo(() => {
+    const s = serie(), f = ficha(), meses = variosPorAno(s), b = buracos();
+    if (s.length <= 8) return null; // já estão escritos no gráfico do topo
+    return [el('h4', {}, `Os números de cada ${meses ? 'mês' : 'ano'}${S.ano === 'tudo' ? '' : ` de ${S.ano}`}`), b.length ? el('p', { class: 'suave' }, `Sem dado publicado: ${b.join(', ')}. A linha passa direto por ${b.length === 1 ? 'esse mês' : 'esses meses'}.`) : null,
+      tabela(`Valores por ${meses ? 'mês' : 'ano'}`, [meses ? 'Mês' : 'Ano', nome], doFiltro(s).reverse().map((x) => Object.assign([nomeP(x.p), valorTxt(f, x.v)], { marcada: x.p === S.per })))];
+  });
+  partesD.push(linhaGrande, numerosPeriodo);
+  // Todos os indicadores do tema, um por linha.
+  const todosInd = vivo(() => listaIndicadores({ fichas, valor: corr, marcada: S.ind, tema: t.nome, cidade: nome, emReaisDe: S.real && ipca ? fim : null }));
+  partesD.push(todosInd);
   const csvTema = () => baixar(`fiscaliza-cidades-${cidade}-${t.id}.csv`, [['cidade', 'indicador', 'periodo', 'valor', 'unidade', 'nivel_de_confianca', 'fonte', 'endereco'], ...fichas.flatMap((f) => (f.serie?.length ? f.serie.map((s) => [s.periodo, s.valor]) : [[f.periodo, f.valor]]).map(([p, v]) => [nome, f.afirmacao, p, String(v ?? '').replace('.', ','), f.unidade, f.forca, f.fonte.titulo, f.fonte.url]))]);
   const todosNumeros = [tabela('Todos os números do tema', ['Indicador', 'Valor', 'Período', 'Confiança', 'Fonte'], fichas.filter((f) => f.valor !== null).map((f) => [[f.afirmacao, f.nota ? el('small', { class: 'suave', style: 'display:block' }, f.nota) : null], valorTxt(f, f.valor), f.periodo ? nomeP(f.periodo) : '', selo(f.forca, f, { compacto: true, estilo: 'segmentos' }), link(f.fonte.url, 'abrir ↗', { 'aria-label': `Abrir a fonte de ${f.afirmacao}` })])),
     el('button', { type: 'button', class: 'botao botao--pequeno', style: 'margin-top:14px', onclick: csvTema }, 'Baixar em planilha (CSV)')];
-  // Já há outra tabela na tela: a lista completa com as fontes fica numa dobra.
-  const temOutra = anuais.length > 3 || opcoes.some(([id]) => (fichas.find((f) => f.id === id).serie || []).length > 8);
-  partesD.push(temOutra ? dobra('Todos os números, com a fonte', `${fichas.length} indicadores e planilha`, ...todosNumeros) : el('section', { class: 'parte-detalhe' }, el('h4', {}, 'Todos os números, com a fonte'), ...todosNumeros));
+  // Se há outra parte aberta na tela, a lista completa com as fontes fica numa dobra.
+  const listaTodos = !todosInd.hidden ? dobra('Todos os números, com a fonte', `${fichas.length} indicadores e planilha`, ...todosNumeros) : el('section', { class: 'parte-detalhe' }, el('h4', {}, 'Todos os números, com a fonte'), ...todosNumeros);
+  partesD.push(listaTodos);
   partesD.push(
-    el('p', { class: 'suave nota' }, `Dados coletados em ${data(X.coletado_em)}.`));
+    el('p', { class: 'suave nota' }, `Dados coletados em ${dataHora(X.coletado_as || X.coletado_em)}.`));
   return el('div', {}, topo, detalhe(`detalhe-${t.id}`, ...partesD.filter(Boolean)));
 }
 
@@ -259,32 +297,45 @@ export function abasTema(ctx, t) {
   const X = ctx.temaDados[t.id], nome = ctx.config.nome_exibicao, base = `tema-${t.id}`;
   const cab = (id, parte, titulo, intro) => el('header', { class: 'cabeca' }, el('p', { class: 'kicker' }, `${t.nome} / ${parte}`), el('h2', { id }, titulo), intro ? el('p', {}, intro) : null);
   const nada = (txt) => el('p', { class: 'cartao cartao--ambar' }, txt);
-  const fontes = (ids) => el('div', { class: 'linha-fonte' }, (ids || []).map((id) => X.fichas.find((z) => z.id === id)).filter(Boolean).slice(0, 2).flatMap((z) => [selo(z.forca, z, { compacto: true, estilo: 'segmentos' }), link(z.fonte.url, z.fonte.titulo + ' ↗')]));
-  const pergunta = (p) => el('li', {}, el('p', {}, p.texto), el('p', { class: 'suave' }, `Para: ${p.orgao}. Base: ${p.base}.`),
-    el('button', { type: 'button', class: 'botao botao--pequeno', onclick: () => copiar([p.destinatario ? `${p.destinatario}:` : `À Prefeitura de ${nome}, ${p.orgao}:`, p.texto, `Base: ${p.base}.`, 'Pedido com base na Lei 12.527/2011 (Lei de Acesso à Informação).'].join('\n\n')) }, 'Copiar pergunta'));
+  // Toda ficha usada aparece: as que vêm do mesmo endereço dividem um link só.
+  const fontes = (ids, extras = []) => { const g = new Map(); for (const z of (ids || []).map((id) => X.fichas.find((f) => f.id === id)).filter(Boolean)) if (!g.has(z.fonte.url)) g.set(z.fonte.url, z); return el('div', { class: 'linha-fonte linha-fonte--varias' }, [...g.values()].map((z) => el('span', {}, selo(z.forca, z, { compacto: true, estilo: 'segmentos' }), link(z.fonte.url, z.fonte.titulo + ' ↗'))), extras.map((x) => el('span', {}, link(x.url, x.titulo + ' ↗')))); };
+  const textoPedido = (p) => [p.destinatario ? `${p.destinatario}:` : `À Prefeitura de ${nome}, ${p.orgao}:`, p.texto, `Base: ${p.base}.`, 'Pedido com base na Lei 12.527/2011 (Lei de Acesso à Informação).'].join('\n\n');
+  const pergunta = (p) => el('li', {}, el('p', {}, p.texto), el('p', { class: 'suave' }, `Para: ${p.orgao}. Base: ${p.base}.`), botaoCopiar(textoPedido(p)));
+  // O botão de cada item de "O que falta": a pergunta pronta, o número de que ele fala ou o convite para ajudar.
+  const acaoFalta = (l) => {
+    const p = l.pergunta && (X.perguntas || []).find((q) => q.id === l.pergunta);
+    if (p) return botaoCopiar(textoPedido(p));
+    const fs = (l.fichas || []).filter((id) => X.fichas.some((f) => f.id === id && f.valor !== null && (f.forca ?? 0) >= 2)), noTopo = fs.find((id) => TEXTOS[t.id]?.itens[id]);
+    if (l.tipo === 'nao-pesquisado') return el('a', { class: 'botao botao--pequeno', href: '#replicar' }, 'Ajudar a achar →');
+    if (!fs.length) return null;
+    return el('button', { type: 'button', class: 'botao botao--pequeno', onclick: () => document.dispatchEvent(new CustomEvent('fc:ver', { detail: { tema: t.id, ficha: fs.length === 1 ? noTopo : null } })) }, fs.length === 1 ? 'Ver o número →' : `Ver ${fs.length} números →`);
+  };
   const comparar = () => {
     const viz = Object.values(ctx.vizinhas).filter((c) => c.temas[t.id]);
-    const itens = Object.entries(TEXTOS[t.id]?.itens || {}).map(([id, txt]) => ({ id, txt, f: X.fichas.find((f) => f.id === id) })).filter((x) => x.f && x.f.valor !== null && viz.some((c) => c.temas[t.id][x.id]));
+    const itens = Object.entries(TEXTOS[t.id]?.itens || {}).map(([id, txt]) => ({ id, txt, f: X.fichas.find((f) => f.id === id) })).filter((x) => x.f && x.f.valor !== null && !TEXTOS[t.id].semComparar?.includes(x.id) && viz.some((c) => c.temas[t.id][x.id]));
     if (!itens.length) return [cab(`t-${base}-comparar`, 'comparar', 'Ainda sem cidade para comparar.'), nada(Object.keys(ctx.vizinhas).length ? 'As cidades vizinhas ainda não têm este tema pesquisado.' : 'Nenhuma vizinha foi escolhida ainda. Dá para comparar com até 2.')];
     return [cab(`t-${base}-comparar`, 'comparar', `${nome} ao lado de ${viz.map((c) => c.nome).join(' e ')}.`, 'A mesma fonte e o mesmo período para todas. A comparação ajuda a fazer perguntas; não prova nada sozinha.'),
       ...itens.map(({ id, txt, f }) => {
         const p = f.serie?.at(-1)?.periodo || null;
         const doP = (z) => (p ? z.serie?.find((s) => s.periodo === p)?.valor : z.valor) ?? null;
         const l = [{ nome, aqui: true, v: doP(f) }, ...viz.filter((c) => c.temas[t.id][id]).map((c) => ({ nome: c.nome, v: doP(c.temas[t.id][id]) }))], max = Math.max(...l.map((c) => c.v || 0), 1);
-        return el('section', { class: 'parte-detalhe' }, el('h4', {}, `${TEXTOS[t.id].antes}${txt}${p || f.periodo ? ` em ${nomeP(p || f.periodo)}` : ''}?`),
-          barras(l.map((c) => ({ nome: c.nome, aqui: c.aqui, txt: c.v === null ? 'sem dado neste período' : valorTxt(f, c.v), pct: f.unidade === '%' ? c.v || 0 : ((c.v || 0) / max) * 100 }))), fontes([id]));
+        return el('section', { class: 'parte-detalhe' }, el('h4', {}, `${TEXTOS[t.id].antes}${txt}${p || f.periodo ? `${TEXTOS[t.id].liga?.[id] || ' em '}${nomeP(p || f.periodo)}` : ''}?`),
+          barras(l.map((c) => ({ nome: c.nome, aqui: c.aqui, txt: c.v === null ? 'sem dado neste período' : valorTxt(f, c.v), pct: f.unidade === '%' ? c.v || 0 : ((c.v || 0) / max) * 100 }))), [TEXTOS[t.id].avisosComparar?.[id], f.aviso_comparar, quantidade(f) ? 'É um total: cidade maior tende a ter mais.' : null].filter(Boolean).map((x) => el('p', { class: 'suave nota' }, x)), fontes([id]));
       }),
-      el('p', { class: 'suave nota' }, 'São totais: cidade maior tende a ter mais. ', el('a', { href: '#comparar' }, 'Ver a despesa de cada área, total e por morador →'))];
+      el('p', { class: 'suave nota' }, el('a', { href: '#comparar' }, 'Ver a despesa de cada área, total e por morador →'))];
   };
   const PARTES = [
     ['', 'Resumo', () => paginaTema(ctx, t)],
-    ['-fatos', 'Fatos', () => [cab(`t-${base}-fatos`, 'fatos', 'O que os documentos mostram.', 'Nada aqui é acusação. Cada fato leva à fonte.'), X.fatos?.length ? el('ul', { class: 'lista-fatos' }, X.fatos.map((f) => el('li', {}, el('h5', {}, f.titulo), el('p', {}, f.texto), fontes(f.fichas)))) : nada('Nenhum fato escrito ainda para este tema.')]],
-    ['-falta', 'O que falta', () => [cab(`t-${base}-falta`, 'o que falta', 'O que ainda não dá para saber.', 'São os limites destes dados. Sem documento, o número não aparece.'), X.lacunas?.length ? el('ul', { class: 'lista-lacunas' }, X.lacunas.map((l) => el('li', {}, l))) : nada('Nenhuma lacuna registrada ainda. Isso não quer dizer que está tudo publicado.')]],
+    ['-fatos', 'Fatos', () => [cab(`t-${base}-fatos`, 'fatos', 'O que os documentos mostram.', 'Nada aqui é acusação. Cada fato leva à fonte.'), X.fatos?.length ? fatosDe() : nada('Nenhum fato escrito ainda para este tema.')]],
+    ['-falta', 'O que falta', () => { const ls = lacunasDe(t.id, X); return [cab(`t-${base}-falta`, 'o que falta', `O que falta em ${t.nome}`, contaMotivos(ls).length > 1 ? 'Motivos diferentes, do que mais precisa de resposta ao que é só cuidado na leitura.' : null), ls.length ? secoesFalta(ls, acaoFalta) : nada('Nenhuma lacuna registrada ainda. Isso não quer dizer que está tudo publicado.')]; }],
     ['-pedir', 'Pedir', () => [cab(`t-${base}-pedir`, 'pedir', 'Pergunte a quem responde.', 'Copie a pergunta e envie pelo canal oficial de pedido de informação do órgão indicado em cada uma. Nenhuma foi enviada por esta ferramenta.'), X.perguntas?.length ? el('ul', { class: 'lista-fatos' }, X.perguntas.map(pergunta)) : nada('Nenhuma pergunta escrita ainda para este tema.'),
       ctx.config.sic?.site_pedido ? el('p', { class: 'suave' }, `Canal da prefeitura de ${nome}: `, link(ctx.config.sic.site_pedido, ctx.config.sic.canal), '.') : null]],
     ['-comparar', 'Comparar', comparar],
   ];
+  const fatosDe = () => el('ul', { class: 'lista-fatos' }, (X.fatos || []).map((f) => el('li', {}, el('h5', {}, f.titulo), el('p', {}, f.texto), fontes(f.fichas, f.fontes_extra))));
   return {
+    // As mesmas peças, para a soma de "Todos os temas".
+    soma: { fatos: X.fatos?.length || 0, perguntas: X.perguntas?.length || 0, lacunas: lacunasDe(t.id, X), verFatos: fatosDe, verFalta: () => secoesFalta(lacunasDe(t.id, X), acaoFalta), verPerguntas: () => el('ul', { class: 'lista-fatos' }, (X.perguntas || []).map(pergunta)) },
     nav: el('nav', { class: 'abas', role: 'tablist', 'aria-label': t.nome, 'data-grupo': base, hidden: true }, PARTES.map(([s, rot]) => el('a', { role: 'tab', id: `tab-${base}${s}`, href: `#${base}${s}`, 'aria-controls': `aba-${base}${s}` }, rot))),
     paineis: PARTES.map(([s, , fn]) => el('div', { class: 'aba', id: `aba-${base}${s}`, dataset: { aba: base + s }, role: 'tabpanel', 'aria-labelledby': `tab-${base}${s}`, hidden: true }, el('section', { class: 'secao', id: base + s, 'aria-labelledby': `t-${base}${s}` }, fn()))),
   };

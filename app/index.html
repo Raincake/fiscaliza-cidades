@@ -85,7 +85,6 @@
       <a role="tab" id="tab-taxa" href="#taxa" aria-controls="aba-taxa">Taxa do lixo</a>
       <a role="tab" id="tab-domino" href="#domino" aria-controls="aba-domino">Calculadora</a>
       <a role="tab" id="tab-mapas" href="#mapa-alagamentos" aria-controls="aba-mapas">Mapa</a>
-      <a role="tab" id="tab-historia" href="#parte-1" aria-controls="aba-historia">História</a>
     </nav>
     <nav class="abas" role="tablist" aria-label="Compartilhar" data-grupo="compartilhar" hidden>
       <a role="tab" id="tab-videos" href="#compartilhar-videos" aria-controls="aba-videos">Vídeos</a>
@@ -95,13 +94,10 @@
   <main id="conteudo" class="conteudo" tabindex="-1">
     <div class="leitura">
     <h1 class="visualmente-oculto">Fiscaliza Cidades <span data-cidade>Cidade</span>: gastos e serviços públicos, com a fonte de cada número</h1>
-    <div class="aba" id="aba-cidade" data-aba="cidade">
+    <div class="aba" id="aba-cidade" data-aba="cidade" role="tabpanel" aria-labelledby="tab-cidade">
       <section class="secao" id="cidade" aria-labelledby="t-cidade"><div id="s-cidade"><p class="carregando">Carregando os dados…</p></div></section>
     </div>
     <div id="abas-temas"></div>
-    <div class="aba" id="aba-historia" data-aba="historia" role="tabpanel" aria-labelledby="tab-historia" hidden>
-      <div id="s-historia"></div>
-    </div>
     <div class="aba" id="aba-inicio" data-aba="inicio" role="tabpanel" aria-labelledby="tab-inicio" hidden>
       <section class="secao" id="resumo" aria-labelledby="t-resumo"><div id="s-resumo"></div></section>
       <aside class="placar" id="placar" aria-label="O tamanho das coisas"></aside>
@@ -147,11 +143,14 @@
   </main>
 </div>
 
-<footer class="rodape" aria-label="Segurança e níveis de confiança">
-  <a href="#ajuda/seguranca" class="rodape__link">Dados públicos, com fonte. Por que é seguro usar e copiar →</a>
-  <ul class="rodape__niveis" id="rodape-niveis" aria-label="Níveis de confiança"></ul>
-  <p class="rodape__notas"><span>* divulgado sem documentação de origem</span><span>Nível 0 não entra nas contas.</span><span>Sem nomes de pessoas.</span></p>
-  <p class="rodape__fim"><span>Atualizado em <time id="atualizado">—</time></span><span>Código MIT · conteúdo CC BY 4.0</span><a href="privacidade.html">Privacidade e dados (LGPD)</a></p>
+<footer class="rodape">
+  <div class="rodape__caixa">
+    <div class="rodape__convite" id="rodape-convite"><h2>Quer ver os números da sua cidade?</h2><a class="botao botao--primario" href="#replicar">Faça na sua cidade →</a></div>
+    <div class="rodape__fim">
+      <nav aria-label="Rodapé"><a href="#ajuda/funciona">Como conferimos</a><a href="#fontes">Fontes</a><a href="#ajuda/selo">Níveis de confiança</a><a href="privacidade.html">Privacidade</a></nav>
+      <span>Dados de <time id="atualizado">—</time></span>
+    </div>
+  </div>
 </footer>
 
 <div class="painel" id="painel" role="dialog" aria-modal="true" aria-labelledby="painel-titulo" hidden>

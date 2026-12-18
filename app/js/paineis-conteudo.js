@@ -222,7 +222,7 @@ export function ajuda(ctx) {
       el('li', {}, 'Estimativa: uma faixa possível, não uma economia já realizada. Não soma com gasto oficial.')),
     el('h4', {}, 'Palavras que aparecem por aqui'),
     el('p', { class: 'suave' }, 'Previsto: planejado. Aprovado: autorizado no orçamento. Pago: dinheiro que saiu. Contrato: acordo para um serviço. Aditivo: mudança nesse acordo. Lacuna: informação que falta.'),
-    el('p', { style: 'font-size:15px' }, 'Por que um registro de cidadão (2) fica acima de uma fala oficial (1)? Porque o 2 tem prova que dá para conferir (foto, peso, data) e o 1 não tem nenhuma. Dados com 3 ou 1 barra aparecem com o aviso "divulgado sem documentação de origem".'),
+    el('p', { style: 'font-size:15px' }, 'Por que um registro de cidadão (2) fica acima de uma fala oficial (1)? Porque o 2 tem prova que dá para conferir (foto, peso, data) e o 1 não tem nenhuma. Dados com 3 ou 1 barra aparecem com o aviso "divulgado sem documentação de origem". Nível 0 não entra nas contas.'),
 
     h3('ajuda-numeros', 'O que foi consultado'),
     el('p', {}, 'Os números abaixo são contados a partir dos arquivos do projeto, nunca digitados à mão.'),

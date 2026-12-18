@@ -12,6 +12,8 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { numerosPrincipais } from './app/js/numeros-principais.mjs';
+import { vigentes } from './app/js/validade.js';
+import { limpar, formatar } from './app/js/cnpj.js';
 import { TEXTOS } from './app/js/temas-textos.js';
 
 const raiz = dirname(fileURLToPath(import.meta.url));
@@ -39,7 +41,7 @@ const indicePublico = { cidades: cidades.map(({ cidade, nome, uf, principal: p, 
 const semVideo = [];
 for (const c of cidades) {
   const pv = join(raiz, 'cidades', c.cidade, 'videos', 'videos.json');
-  const lista = existsSync(pv) ? lerJSON(pv)?.videos || [] : [];
+  const lista = existsSync(pv) ? vigentes(lerJSON(pv)?.videos) : [];
   if (!lista.length) { console.log(`${c.cidade}: sem vídeo-resumo (opcional).`); continue; }
   const atual = JSON.stringify(numerosPrincipais(c.cidade));
   if (!lista.some((v) => JSON.stringify(v.numeros) === atual)) semVideo.push(`${c.cidade}: números atuais ${atual}`);
@@ -67,7 +69,7 @@ if (existsSync(join(raiz, '404.html'))) {
 mkdirSync(join(saida, 'app'), { recursive: true });
 writeFileSync(join(saida, 'app', 'index.html'), '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url=../"><title>Fiscaliza Cidades</title></head><body><a href="../">Abrir o Fiscaliza Cidades</a><script>location.replace("../" + location.hash)</script></body></html>\n');
 
-const ARQUIVOS = ['config', 'dados', 'fatos', 'falhas-documentais', 'pedidos', 'empresas', 'taxa', 'contagem', 'mapas/alagamentos', 'comparacao', 'precos', 'areas'];
+const ARQUIVOS = ['config', 'dados', 'fatos', 'falhas-documentais', 'pedidos', 'empresas', 'cadastro', 'taxa', 'contagem', 'mapas/alagamentos', 'comparacao', 'precos', 'areas'];
 
 // Trava dos temas: só "pronto" vai ao ar. "em revisão" vira "na fila" (só o nome, sem número) e o arquivo dele não é copiado.
 // Só a pessoa responsável pelo projeto muda um tema para "pronto", em cidades/<cidade>/temas.json. Fichas de nível 1 ou 0 também ficam de fora.
@@ -100,6 +102,20 @@ function vizinhasDe(cidade, publicos) {
   }
   return saida;
 }
+// Empresa de uma pessoa só ("tarjar": true): nome e CNPJ se confundem com a pessoa. Saem dos arquivos, não só da tela.
+let segredos = [];
+function tarjarDados(cidade, dados) {
+  segredos = [];
+  for (const e of (dados.empresas || []).filter((x) => x.tarjar)) {
+    const n = limpar(e.cnpj);
+    segredos.push(...[n, n && formatar(n), e.razao_social, e.nome_curto].filter((s) => s && s.length > 3));
+    for (const k of ['razao_social', 'nome_curto', 'cnpj', 'qsa_url', 'atividades']) delete e[k];
+    for (const v of e.verificacoes || []) if (n && limpar(v.url).includes(n)) v.url = null;
+    for (const x of [...(dados.precos?.compras || []), ...(dados.precos?.pagamentos || [])]) if (x.empresa === e.id || (n && limpar(x.cnpj) === n)) { x.empresa = e.id; delete x.cnpj; }
+    if (n && dados.cadastro?.cnpjs?.[n]) { const { razao_social, url, ...resto } = dados.cadastro.cnpjs[n]; delete dados.cadastro.cnpjs[n]; dados.cadastro.cnpjs[e.id] = { ...resto, endereco: { municipio: resto.endereco.municipio, uf: resto.endereco.uf } }; }
+    if (n && dados.cadastro?.sancoes?.raizes?.[n.slice(0, 8)]) delete dados.cadastro.sancoes.raizes[n.slice(0, 8)];
+  }
+}
 const publicos = Object.fromEntries(cidades.map((c) => [c.cidade, temasPublicos(c.cidade)]));
 const gerado = new Date().toISOString();
 const resumo = [];
@@ -116,8 +132,9 @@ for (const c of cidades) {
   for (const nome of ARQUIVOS) {
     const p = join(pastaCidade, nome + '.json');
     if (!existsSync(p)) continue;
-    dados[nome] = lerJSON(p);
+    dados[nome] = ['fatos', 'falhas-documentais', 'pedidos', 'empresas'].includes(nome) ? vigentes(lerJSON(p)) : lerJSON(p); // item vencido nem entra na cópia
   }
+  tarjarDados(c.cidade, dados);
   if (publicos[c.cidade]) Object.assign(dados, { temas: publicos[c.cidade].temas, ...publicos[c.cidade].arquivos });
   // Sem "Orçamento e contas" pronto, a divisão por área também espera.
   if (!dados['temas/orcamento']) delete dados.areas;
@@ -159,6 +176,7 @@ for (const c of cidades) {
     if (altModelo && n !== principalNome) novo = novo.replace(/(<meta property="og:image:alt" content=")[^"]*"/, `$1${(dados.config.og_image_alt || `${altModelo.replace(/\.$/, '')} (imagem de ${principalNome}, a cidade principal do projeto).`).replace(/"/g, '&quot;')}"`);
     html = novo + corpo;
   }
+  for (const s of segredos) { const achou = JSON.stringify(dados).toLowerCase().includes(s.toLowerCase()); if (achou) { console.error(`${c.cidade}: o nome ou o CNPJ de uma empresa de uma pessoa só aparece em algum texto. Tire de lá antes de publicar. site/ ficou como estava.`); process.exit(1); } }
   const json = JSON.stringify(dados).replace(/</g, '\\u003c');
   html = html.replace(/<script type="module" src="[^"]*js\/main\.js"><\/script>/, (tag) =>
     `<meta name="fiscaliza:raiz" content="./">\n<meta name="fiscaliza:gerado" content="${gerado}">\n<script type="application/json" id="dados-embutidos">${json}</script>\n${tag}`);

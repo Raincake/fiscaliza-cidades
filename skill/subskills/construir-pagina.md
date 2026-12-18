@@ -12,7 +12,7 @@ Monta ou atualiza a página de uma cidade **gastando poucos tokens**. O padrão 
 
 ## Passos
 1. Gere `config.json`, incluindo a `assinatura` do nome (`configurar.py` faz isso). Só esta subskill e a skill principal mudam o nome exibido.
-2. Converta as fichas documentadas em `dados.json`, `fatos.json`, `falhas-documentais.json` e `pedidos.json`, com selo de 0 a 4 e fonte com link.
+2. Converta as fichas documentadas em `dados.json`, `fatos.json`, `falhas-documentais.json` e `pedidos.json`, com selo de 0 a 4 e fonte com link. Item ligado a um evento leva `"mostrar_ate": "AAAA-MM-DD"` (o dia do evento): no dia seguinte ele sai sozinho da página, das listas e das contagens, sem publicar de novo.
 3. Prepare a mídia da cidade: vídeo vertical, **sem áudio** (`ffmpeg -an -c:v copy`), quadro para `poster` e recorte 1200×630 para `og:image`. Não use filtros nem IA.
 4. Preencha título, descrição e palavra-chave "fiscaliza cidades {cidade}".
 5. Rode os testes da calculadora e confira a página no navegador.

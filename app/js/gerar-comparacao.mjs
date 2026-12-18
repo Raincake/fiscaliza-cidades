@@ -58,7 +58,6 @@ function cidadeDados(ibge) {
   const derivados = {
     total_por_habitante: v('total') && pop ? Math.round(v('total') / pop) : null,
     servicos_urbanos_por_habitante: v('servicos_urbanos') && pop ? Math.round(v('servicos_urbanos') / pop) : null,
-    comunicacao_por_defesa_civil: v('comunicacao') && v('defesa_civil') ? Math.round(v('comunicacao') / v('defesa_civil')) : null,
   };
   return { ibge: String(ibge), nome, populacao: pop, populacao_fonte: POP?.[ibge] ? `IBGE, estimativa de ${ANO}` : 'Tesouro, no relatório enviado pela prefeitura', valores, derivados, fonte: { titulo: `SICONFI · DCA ${ANO}, Anexo I-E (despesa paga por função) · ${nome}`, url: url(ibge) } };
 }
@@ -72,6 +71,7 @@ const saida = {
   populacao_fonte: [...new Set(cidades.map((c) => c.populacao_fonte))].join('; '),
   indicadores: INDICADORES.map(({ id, rotulo }) => ({ id, rotulo })),
   cidades,
+  avisos: config.comparacao_avisos || {}, // conta que não se compara, e por quê: as cidades registram em lugares diferentes
   extras: config.comparacao_extras || [], // quadros que só valem para estas cidades ficam no config da principal
 };
 writeFileSync(join(pasta, 'comparacao.json'), JSON.stringify(saida, null, 1) + '\n');

@@ -16,7 +16,7 @@ Também quando alguém trouxer um número diferente do que está na página.
 3. **Procure a versão mais nova, nesta ordem** (o que mais muda vem primeiro):
    1. Orçamento: LDO → **projeto da LOA (PLOA)** → LOA aprovada → créditos adicionais (decretos de suplementação). O PLOA costuma ir à Câmara em outubro, e a pauta da sessão traz o PDF.
    2. Contratos: termos aditivos e prorrogações no PNCP (`/api/pncp/v1/orgaos/<cnpj>/contratos/<ano>/<seq>/termos`), extratos no Diário Oficial e licitação nova.
-   3. Empresas: situação do CNPJ (minhareceita/BrasilAPI) e sanções (CEIS/CNEP).
+   3. Empresas: situação do CNPJ (`node skill/ferramentas/consultar_cnpj.mjs <cidade>`) e sanções (CEIS/CNEP).
    4. Pagamentos: empenhos no Tribunal de Contas do estado, quando ele publica, dos meses mais recentes; SICONFI (DCA/RREO).
    5. Diário Oficial: as edições publicadas depois da data `consultado_em` da ficha.
    6. IBGE (população), quando a conta for por habitante.
@@ -32,7 +32,7 @@ Também quando alguém trouxer um número diferente do que está na página.
    - Mesmo documento corrigido (termo aditivo, errata): troque o valor da ficha.
    - Nos dois casos, o valor anterior entra em `historico`: `{"data", "valor", "fonte_curta", "nota": "antes: R$ X, fonte A; atualizado em AAAA-MM-DD, fonte B", "url"}`. A página mostra o "Antes" quando há `fonte_curta`.
    - Projeto de lei é documento oficial com número exato (selo 4), mas a ficha leva em `lacunas` que o valor pode mudar com emendas.
-   - Em toda ficha conferida, ponha a data de hoje em `fonte.consultado_em`, mesmo que o valor não tenha mudado. O rodapé "Atualizado em" da página usa a data mais recente entre essas e `config.json › atualizado_em`. Atualize também esse campo.
+   - Em toda ficha conferida, ponha a data de hoje em `fonte.consultado_em`, mesmo que o valor não tenha mudado. O rodapé "Dados de" da página usa a data mais recente entre essas e `config.json › atualizado_em`. Atualize também esse campo.
    - Salve o documento novo em `cidades/<cidade>/fontes/` (Diário Oficial em `diario-oficial/do-pdf-<ID>.pdf`; documentos da Câmara em `camara/`).
    - Mude os textos que citam o valor: `docs/*.md`, `fatos.json`, `taxa.json` e os rótulos do `app/`.
    - **Divergente sem fonte nunca troca valor.** Vira nota no relatório ou falha documental.

@@ -38,15 +38,16 @@ export function tabela(titulo, colunas, linhas) {
 
 /** Colunas em blocos de pixel. pontos: [{p, v, txt, rotulo}]. Tocar numa coluna escolhe o período. */
 export function colunas(alvo, pontos, { escolhido, aoEscolher, altura = 200, animar = true, rotulo = 'Valor por período' }) {
-  const W = alvo.clientWidth, H = altura, base = H - 24, max = Math.max(...pontos.map((p) => p.v), 0) || 1, casa = W / pontos.length;
+  const W = alvo.clientWidth, H = altura, max = Math.max(...pontos.map((p) => p.v), 0), min = Math.min(...pontos.map((p) => p.v), 0), vao = max - min || 1, casa = W / pontos.length;
+  const util = H - 24 - 26 - (min < 0 ? 18 : 0), base = 26 + (max / vao) * util || H - 24; // altura do zero
   const larg = Math.min(64, casa - 16), passo = 6, foco = alvo.contains(document.activeElement) && document.activeElement.dataset.p;
   const svg = novoSVG(alvo, W, H, { role: 'group', 'aria-label': rotulo });
   pontos.forEach((p, i) => {
-    const x = casa * (i + 0.5), h = (Math.max(p.v, 0) / max) * (base - 26);
+    const x = casa * (i + 0.5), h = (Math.abs(p.v) / vao) * util, neg = p.v < 0;
     const g = no(svg, 'g', { class: 'col', role: 'button', tabindex: '0', 'data-p': p.p, 'aria-pressed': String(p.p === escolhido), 'aria-label': `${p.rotulo || p.p}: ${p.txt}` });
     no(g, 'rect', { class: 'col__alvo', x: casa * i, width: casa, height: H });
-    for (let y = 0; y < h; y += passo) { const t = Math.min(passo - 1, h - y); no(g, 'rect', { class: 'bl', x: x - larg / 2, y: base - y - t, width: larg, height: t }); }
-    no(g, 'text', { class: 'g-meio g-valor', x, y: base - h - 9 }, p.txt.replace('R$ ', ''));
+    for (let y = 0; y < h; y += passo) { const t = Math.min(passo - 1, h - y); no(g, 'rect', { class: 'bl', x: x - larg / 2, y: neg ? base + y : base - y - t, width: larg, height: t }); }
+    no(g, 'text', { class: 'g-meio g-valor', x, y: neg ? base + h + 16 : base - h - 9 }, p.txt.replace('R$ ', ''));
     no(g, 'text', { class: 'g-meio', x, y: H - 5 }, p.rotulo || p.p);
     if (aoEscolher) { g.addEventListener('click', () => aoEscolher(p.p)); tecla(g, () => aoEscolher(p.p)); }
     if (foco === p.p) g.focus({ preventScroll: true });
@@ -57,18 +58,21 @@ export function colunas(alvo, pontos, { escolhido, aoEscolher, altura = 200, ani
 /** Linha do tempo com muitos períodos. series: [{nome, cor, pts: [{p, v}]}]; os períodos vêm da primeira série. */
 export function linhas(alvo, series, { escolhido, aoEscolher, altura = 220, animar = true, nomeP, fmt, rotulo }) {
   const W = alvo.clientWidth, H = altura, e = 8, d = series.length > 1 ? 108 : 14, base = H - 26, ps = series[0].pts.map((p) => p.p);
-  const max = Math.max(...series.flatMap((s) => s.pts.map((p) => p.v)), 0) * 1.08 || 1, x = (i) => e + ((W - e - d) * i) / Math.max(1, ps.length - 1), y = (v) => base - (v / max) * (base - 26);
+  const todos = series.flatMap((s) => s.pts.map((p) => p.v)), max = Math.max(...todos, 0) * 1.08, min = Math.min(...todos, 0) * 1.08, vao = max - min || 1, x = (i) => e + ((W - e - d) * i) / Math.max(1, ps.length - 1), y = (v) => base - ((v - min) / vao) * (base - 26), zero = y(0);
   const foco = alvo.contains(document.activeElement);
   const svg = novoSVG(alvo, W, H, { class: 'linha-tempo', role: 'slider', tabindex: '0', 'aria-label': rotulo, 'aria-valuemin': 0, 'aria-valuemax': ps.length - 1 });
-  no(svg, 'line', { class: 'g-base', x1: 0, x2: W, y1: base, y2: base });
-  ps.forEach((p, i) => { if (p.endsWith('-01') || ps.length < 9) { no(svg, 'line', { class: 'g-base', x1: x(i), x2: x(i), y1: base, y2: base + 5 }); no(svg, 'text', { class: 'g-meio', x: x(i), y: H - 6 }, ps.length < 9 ? nomeP(p, true) : p.slice(0, 4)); } });
+  no(svg, 'line', { class: 'g-base', x1: 0, x2: W, y1: zero, y2: zero });
+  const anual = !/-/.test(ps[0]) || new Set(ps.map((p) => p.slice(0, 4))).size === ps.length, // um período por ano, com ou sem o mês
+     cada = Math.ceil((ps.length * 46) / (W - e - d)); // anos demais para a largura: escreve um a cada tantos
+  const marca = (p, i) => (anual ? (ps.length - 1 - i) % cada === 0 : p.endsWith('-01') || ps.length < 9);
+  ps.forEach((p, i) => { if (marca(p, i)) { no(svg, 'line', { class: 'g-base', x1: x(i), x2: x(i), y1: base, y2: base + 5 }); no(svg, 'text', { class: 'g-meio', x: x(i), y: H - 6 }, ps.length < 9 && /-/.test(p) ? nomeP(p, true) : p.slice(0, 4)); } });
   const nomes = [];
   const valores = series.map((s) => new Map(s.pts.map((p) => [p.p, p.v])));
   series.forEach((s, k) => {
     const pts = ps.map((p, i) => (valores[k].has(p) ? [x(i), y(valores[k].get(p))] : null)).filter(Boolean);
     if (!pts.length) return;
     const texto = pts.map((q) => q.map((n) => n.toFixed(1)).join(',')).join(' ');
-    if (series.length === 1) no(svg, 'polygon', { points: `${pts[0][0]},${base} ${texto} ${pts.at(-1)[0]},${base}`, fill: s.cor, opacity: 0.12 });
+    if (series.length === 1) no(svg, 'polygon', { points: `${pts[0][0]},${zero} ${texto} ${pts.at(-1)[0]},${zero}`, fill: s.cor, opacity: 0.12 });
     const l = no(svg, 'polyline', { points: texto, fill: 'none', stroke: s.cor, 'stroke-width': 2, 'stroke-linejoin': 'round' });
     if (animar && gs()) { const t = l.getTotalLength(); gs().fromTo(l, { strokeDasharray: t, strokeDashoffset: t }, { strokeDashoffset: 0, duration: 1, ease: 'expo.out', onComplete: () => { l.style.strokeDasharray = ''; l.style.strokeDashoffset = ''; } }); }
     if (series.length > 1) nomes.push({ nome: s.nome, y: pts.at(-1)[1] + 4 });

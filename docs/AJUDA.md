@@ -68,7 +68,7 @@ Cada selo da página tem um link "o que é isso?" que abre o termo correspondent
 Mostra a tabela de 0 a 4 barras de `REGRAS.md` §2, com o desenho de cada selo, o nome curto, a pergunta que ele responde e um exemplo real da cidade. Embaixo vem uma frase: *"Quanto mais barras, mais dá para confiar. Toque em qualquer selo da página para ver o documento."*
 
 ### 5.2 Por que é seguro usar e copiar (`#ajuda/seguranca`)
-Abre pelo **rodapé fixo** (ver `DESIGN-SYSTEM.md`, Navegação). O conteúdo protege quem usa, quem reproduz e quem divulga:
+Abre pela navegação da Ajuda; o rodapé leva a "Como conferimos" (ver `DESIGN-SYSTEM.md`, Navegação). O conteúdo protege quem usa, quem reproduz e quem divulga:
 1. **Tudo vem de fonte pública.** A lei obriga a publicação (Constituição, art. 5º, XXXIII, e art. 37; Lei de Acesso à Informação; Lei de Responsabilidade Fiscal; Lei 14.133/2021). Cada número tem link.
 2. **Documentos oficiais podem ser copiados.** Atos oficiais não têm direito autoral (Lei 9.610/1998, art. 8º, IV).
 3. **Fatos, não culpados.** A página usa o termo exato de cada registro, como "consta no cadastro", "processo em andamento" ou "não publicado". Nunca diz "fraude" nem atribui intenção.

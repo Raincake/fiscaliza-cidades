@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Coleta os temas Orçamento e contas, Saneamento e água e Assistência social de uma cidade.
+"""Coleta os temas de uma cidade que têm programa de coleta.
 
-Uso:  python3 skill/ferramentas/coletar_temas.py <cidade> [--sinisa PASTA] [--com-repasses]
+Uso:  python3 skill/ferramentas/coletar_temas.py <cidade> <tema> [<tema> …] [--sinisa PASTA] [--com-repasses]
+      python3 skill/ferramentas/coletar_temas.py <cidade>       refaz os temas já pesquisados
 Só usa a biblioteca padrão. Lê o código IBGE em cidades/<cidade>/config.json e grava:
-  cidades/<cidade>/temas/orcamento.json, saneamento.json e assistencia.json  (fichas com séries)
-  cidades/<cidade>/fontes/temas/*.json                                       (recorte do que veio de cada fonte)
+  cidades/<cidade>/temas/<tema>.json      (fichas com séries e a hora da coleta)
+  cidades/<cidade>/fontes/temas/*.json    (recorte do que veio de cada fonte)
+Orçamento, saneamento e assistência estão neste arquivo. Os outros temas, em coletores/<tema>.py, um por arquivo.
 --sinisa: pasta com os .zip do SINISA (baixe os da lista SINISA abaixo). Sem ela, o script baixa.
 A receita e a despesa saem sem os repasses internos (o dinheiro que um órgão da prefeitura paga a outro), a mesma
 base da tela Comparar. --com-repasses: só para estudo, conta os repasses. A trava "mesma base" barra essa versão.
@@ -12,13 +14,13 @@ base da tela Comparar. --com-repasses: só para estudo, conta os repasses. A tra
 Regras: número só entra como a fonte publicou; campo vazio ou zerado por falta de envio não vira zero;
 um mês ou ano que falta fica fora da série (nunca é completado).
 """
-import datetime, io, json, os, re, sys, time, urllib.parse, urllib.request, zipfile
+import datetime, glob, importlib, io, json, os, re, sys, urllib.parse, zipfile
 import xml.etree.ElementTree as ET
 
-RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-HOJE = datetime.date.today().isoformat()
-TES = 'https://apidatalake.tesouro.gov.br/ords/siconfi/tt/'
-IBGE = 'https://servicodados.ibge.gov.br/api/v3/agregados/'
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from coletores import comum
+from coletores.comum import HOJE, IBGE, RAIZ, TES, agora, baixar, gravar, num, pega, q  # noqa: E402
+
 MDS = 'https://aplicacoes.mds.gov.br/sagi/servicos/misocial'
 MC = 'https://www.gov.br/cidades/pt-br/acesso-a-informacao/acoes-e-programas/saneamento/sinisa/'
 SINISA = {  # chave: (endereço, nomes dos arquivos dentro do zip)
@@ -30,24 +32,6 @@ SINISA = {  # chave: (endereço, nomes dos arquivos dentro do zip)
 }
 SIOPS = 'https://siops-consulta-publica-api.saude.gov.br/v1/'
 PAGINA_SINISA = MC + 'resultados-sinisa/resultados-sinisa-2025'
-
-
-def baixar(u, n=5):
-    for t in range(n):
-        try:
-            return urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0'}), timeout=180).read()
-        except Exception as e:
-            erro = e
-            time.sleep(2 + 2 * t)
-    raise SystemExit(f'fonte fora do ar: {u}\n{erro}')
-
-
-def pega(u):
-    return json.loads(baixar(u))
-
-
-def q(**k):
-    return urllib.parse.urlencode(k, quote_via=urllib.parse.quote)
 
 
 PROGRAMA = 'skill/ferramentas/coletar_temas.py'
@@ -116,32 +100,9 @@ def sinisa(chave, ibge, pasta):
     return r
 
 
-def num(x):
-    try:
-        return round(float(x), 4)
-    except (TypeError, ValueError):
-        return None
-
-
 # ---------- ficha ----------
-def ficha(id_, tema, valor, unidade, afirmacao, fonte, periodo, forca=4, serie=None, lacunas=None, nota=None):
-    if valor is None:
-        return None
-    f = dict(id=id_, tema=tema, valor=valor, unidade=unidade, afirmacao=afirmacao, forca=forca, etiqueta='oficial', periodo=periodo,
-             fonte={**fonte, 'consultado_em': HOJE}, lacunas=lacunas or [], verificado_por=PROGRAMA, historico=[])
-    if serie:
-        f['serie'] = serie
-    if nota:
-        f['nota'] = nota
-    return f
-
-
-def gravar(cidade, sub, nome, dado):
-    p = os.path.join(RAIZ, 'cidades', cidade, *sub.split('/'))
-    os.makedirs(p, exist_ok=True)
-    with open(os.path.join(p, nome), 'w', encoding='utf8') as a:
-        json.dump(dado, a, ensure_ascii=False, indent=1)
-        a.write('\n')
+def ficha(*a, **k):
+    return comum.ficha(*a, programa=PROGRAMA, **k)
 
 
 def orcamento(cidade, ibge):
@@ -311,6 +272,8 @@ def saneamento(cidade, ibge, pasta):
         ficha('san_agua_casas', T, a[0], '%', 'Casas que usam a rede geral como principal fonte de água', fc(a, 6803), '2022'),
         ficha('san_agua_atendimento', T, num(ag.get('IAG0001')), '%', 'População atendida pela rede de água', fs('Água', 'IAG0001'), '2024', 3, s2('IAG0001'), decl),
         ficha('san_esgoto_atendimento', T, num(es.get('IES0001')), '%', 'População atendida pela rede coletora de esgoto', fs('Esgoto', 'IES0001'), '2024', 3, None, decl),
+        ficha('san_esgoto_tratado', T, num(es.get('IES2004')), '%', 'Parte do esgoto coletado que recebe tratamento', fs('Esgoto', 'IES2004'), '2024', 3, None, decl),
+        ficha('san_esgoto_tratado_casas', T, num(es.get('IES0007')), '%', 'Casas com esgoto coletado e tratado, entre todas as da cidade', fs('Esgoto', 'IES0007'), '2024', 3, None, decl),
         ficha('san_perdas_agua', T, num(ag.get('IAG2013')), '%', 'Água perdida na distribuição: vazamentos, consumo clandestino e água medida a menos', fs('Água', 'IAG2013'), '2024', 3, s2('IAG2013'), decl),
         ficha('san_paralisacoes', T, num(ag.get('GTA3001')), 'paralisações', 'Paralisações no abastecimento de água, de 6 horas ou mais', fs('Água', 'GTA3001'), '2024', 3, s2('GTA3001'), decl),
         ficha('san_intermitencia', T, num(ag.get('IAG3007')), '%', 'Imóveis atingidos, em média, por cada paralisação de 6 horas ou mais', fs('Água', 'IAG3007'), '2024', 3, s2('IAG3007'), decl, nota='É a média por paralisação, não o total do ano. Um imóvel atingido várias vezes conta mais de uma vez, e um prédio pode contar como vários imóveis.'),
@@ -379,28 +342,67 @@ def assistencia(cidade, ibge):
     return F, {}
 
 
+DAQUI = ('orcamento', 'saneamento', 'assistencia')
+
+
+def com_programa():
+    """{tema: estados em que funciona (None = todos)}"""
+    r = {t: None for t in DAQUI}
+    for p in sorted(glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'coletores', '*.py'))):
+        t = os.path.basename(p)[:-3]
+        if t != 'comum' and not t.startswith('_'):
+            r[t] = getattr(importlib.import_module(f'coletores.{t}'), 'UFS', None)
+    return r
+
+
 def principal():
-    if len(sys.argv) < 2:
+    if len(sys.argv) < 2 or sys.argv[1].startswith('-'):
         raise SystemExit(__doc__)
-    cidade = sys.argv[1]
+    args = sys.argv[1:]
+    pasta = GUARDADOS
+    if '--sinisa' in args:
+        i = args.index('--sinisa')
+        pasta = args[i + 1]
+        del args[i:i + 2]
+    cidade, *temas = [a for a in args if not a.startswith('--')]
     cfg = json.load(open(os.path.join(RAIZ, 'cidades', cidade, 'config.json'), encoding='utf8'))
-    ibge = str(cfg['ibge'])
-    pasta = sys.argv[sys.argv.index('--sinisa') + 1] if '--sinisa' in sys.argv else GUARDADOS
-    for tema, fn in (('orcamento', lambda: orcamento(cidade, ibge)), ('saneamento', lambda: saneamento(cidade, ibge, pasta)), ('assistencia', lambda: assistencia(cidade, ibge))):
+    c = {'cidade': cidade, 'ibge': str(cfg['ibge']), 'uf': cfg.get('uf'), 'nome': cfg.get('nome_exibicao')}
+    tem = com_programa()
+    temas = temas or [t for t in tem if os.path.exists(os.path.join(RAIZ, 'cidades', cidade, 'temas', t + '.json'))]
+    if not temas or [t for t in temas if t not in tem]:
+        raise SystemExit('Diga o tema. Com programa de coleta: ' + ', '.join(tem) + '. Os outros são pesquisa guiada (skill/subskills/temas.md).')
+    daqui = {'orcamento': lambda: orcamento(cidade, c['ibge']), 'saneamento': lambda: saneamento(cidade, c['ibge'], pasta), 'assistencia': lambda: assistencia(cidade, c['ibge'])}
+    for tema in temas:
+        if tem[tema] and c['uf'] not in tem[tema]:
+            print(f'{cidade}: {tema} só tem programa para {", ".join(tem[tema])}. Em {c["uf"]}, siga a pesquisa guiada de skill/subskills/temas.md.')
+            continue
         print(f'{cidade}: coletando {tema}…', flush=True)
-        F, extra = fn()
+        programa = PROGRAMA if tema in daqui else f'skill/ferramentas/coletores/{tema}.py'
+        F, extra = daqui[tema]() if tema in daqui else importlib.import_module(f'coletores.{tema}').coletar(c)
         F = [f for f in F if f]
         ant = os.path.join(RAIZ, 'cidades', cidade, 'temas', tema + '.json')
         velho = json.load(open(ant, encoding='utf8')) if os.path.exists(ant) else {}
+        # campos corrigidos na conferência ("revisado": ["nota", "forca"]) continuam corrigidos; o número é sempre o da fonte
+        for f in F:
+            v = next((x for x in velho.get('fichas', []) if x['id'] == f['id'] and x.get('revisado')), None)
+            if v:
+                f.update({k: v[k] for k in v['revisado'] if k in v}, revisado=v['revisado'])
+                if v['valor'] != f['valor']:
+                    print(f"  ATENÇÃO {f['id']}: o valor mudou ({v['valor']} → {f['valor']}). Releia {' e '.join(v['revisado'])}, escritos na conferência.")
         # ficha escrita ou corrigida por pessoa (verificado_por diferente do programa) fica como está
         for f in velho.get('fichas', []):
-            if f.get('verificado_por') != PROGRAMA:
+            if f.get('verificado_por') != programa:
                 novo = next((x for x in F if x['id'] == f['id']), None)
                 if novo and novo['valor'] != f['valor']:
                     print(f'  ATENÇÃO {f["id"]}: a ficha corrigida à mão ({f["valor"]}) ficou; a fonte diz {novo["valor"]}')
                 F = [x for x in F if x['id'] != f['id']] + [f]
+        for f in F:  # mudança brusca pede explicação num documento antes de virar fato (orçamento tem o próprio aviso)
+            s = [x for x in f.get('serie') or [] if len(x['periodo']) == 4][-8:]  # os 8 anos que a página mostra lado a lado
+            saltos = [(a, b) for a, b in zip(s, s[1:]) if max(abs(a['valor']), abs(b['valor'])) >= 50 and abs(b['valor'] - a['valor']) > 0.5 * abs(a['valor'])]
+            if tema != 'orcamento' and saltos:
+                print(f"  ATENÇÃO {f['id']}: mudou mais de 50% em " + '; '.join(f"{b['periodo']} ({a['valor']:,.0f} → {b['valor']:,.0f})" for a, b in saltos) + '. Procure o motivo num documento oficial, ou uma linha que falta na fonte; sem ele, vira pergunta.')
         # textos escritos e revisados (destaque, fatos, lacunas) não são apagados numa nova coleta
-        gravar(cidade, 'temas', tema + '.json', {**{k: velho[k] for k in velho if k not in ('fichas', 'coletado_em', 'extra')}, 'tema': tema, 'coletado_em': HOJE, 'extra': extra, 'fichas': F})
+        gravar(cidade, 'temas', tema + '.json', {**{k: velho[k] for k in velho if k not in ('fichas', 'coletado_em', 'coletado_as', 'extra')}, 'tema': tema, 'coletado_em': HOJE, 'coletado_as': agora(), 'extra': extra, 'fichas': F})
         print(cidade, tema, len(F), 'fichas')
 
 

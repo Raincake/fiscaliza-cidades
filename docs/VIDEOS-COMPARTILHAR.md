@@ -9,6 +9,7 @@ Em **Compartilhar › Vídeos**, escolha o formato (9:16 ou 16:9), marque as inf
 - Nada de imagem gerada por IA: tudo é desenhado pela página.
 - O fecho leva o endereço da página.
 - Quando um número principal mudar, grave de novo.
+- Se a mudança já tem data (um item com `mostrar_ate`), grave antes o vídeo do dia seguinte: `DIA=AAAA-MM-DD` no roteiro de gravação. Em `videos.json`, o atual leva `"mostrar_ate"` e o novo leva `"mostrar_de"`. A página troca sozinha no dia.
 
 ## Mostrar o vídeo na página
 Salve em `cidades/<cidade>/videos/AAAA-MM-DD_resumo-9x16.mp4` e crie `cidades/<cidade>/videos/videos.json`:

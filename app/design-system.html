@@ -190,7 +190,7 @@
       <li><strong>Cabeçalho:</strong> marca, seletores Cidade e Tema, Compartilhar, "Menu +" e o ícone do tema. No celular, duas linhas; ao rolar, só a dos seletores fica presa.</li>
       <li><strong>Entrada da cidade:</strong> um cartão por tema, com um número, uma frase e a fonte. Temas sem pesquisa aparecem só pelo nome, "na fila".</li>
       <li><strong>Abas:</strong> só a Limpeza urbana tem. Texto em <code>--texto-2</code>; a ativa em verde, semibold, com linha de 2px que cresce do centro.</li>
-      <li><strong>Rodapé:</strong> segurança, os 5 níveis com régua e as notas fixas (* sem origem, nível 0 fora das contas, sem nomes de pessoas).</li>
+      <li><strong>Rodapé:</strong> o convite “Quer ver os números da sua cidade?” com o botão, e uma linha com Como conferimos, Fontes, Níveis de confiança, Privacidade e a data dos dados.</li>
     </ul>
     <div class="vitrine"><button class="seletor" type="button"><small>Cidade</small><span>Sua cidade</span></button><button class="seletor" type="button" aria-expanded="true"><small>Tema</small><span>Orçamento e contas</span></button></div>
     <div class="cartoes-tema"><a class="cartao-tema" href="#navegacao"><span class="kicker">Nome do tema</span><strong>84 de cada 100</strong><span>uma frase que explica o número.</span><small>Fonte, nível 4</small></a></div>
@@ -240,7 +240,7 @@
     document.getElementById('amostras-niveis').innerHTML = [4, 3, 2, 1, 0].map((n) => `<div class="amostra"><i style="background:var(--n${n})"></i><div><strong>${n} · ${SELOS[n].nome}</strong><code>--n${n}</code><code>${cs.getPropertyValue('--n' + n).trim()}</code></div></div>`).join('');
   }
   pintarAmostras();
-  const onde = { sinal: 'Sinal de celular · linhas de fonte, taxa, calculadora, rodapé', wifi: 'Sinal de internet · tabela de fontes', meialua: 'Meia-lua · cartões de fatos', segmentos: 'Barras coloridas · dinheiro, contratos, empresas, resumo' };
+  const onde = { sinal: 'Sinal de celular · linhas de fonte, taxa, calculadora', wifi: 'Sinal de internet · tabela de fontes', meialua: 'Meia-lua · cartões de fatos', segmentos: 'Barras coloridas · dinheiro, contratos, empresas, resumo' };
   document.querySelector('#tabela-reguas tbody').innerHTML = Object.entries(onde).map(([e, o]) => `<tr><td><code>${e}</code></td><td>${o}</td>${[4, 3, 2, 1, 0].map((n) => `<td>${seloEstatico(n, e, true)}</td>`).join('')}</tr>`).join('');
   const f = { titulo: 'Exemplo de fonte oficial', url: '#regua', trecho: 'trecho copiado do documento' };
   document.getElementById('vitrine-selo').append(selo(4, null, { fonte: f }), selo(3, null, { fonte: f, estilo: 'meialua' }), selo(2, null, { fonte: f, estilo: 'wifi' }), selo(1, null, { fonte: f, estilo: 'segmentos' }), selo(0, null, { fonte: f, compacto: true }));

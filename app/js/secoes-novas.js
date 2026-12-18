@@ -1,8 +1,10 @@
 // secoes-novas.js — Mapas (alagamentos), Compartilhar, Comparar cidades (em breve) e Faça na sua cidade.
-import { el, link, data, copiar } from './util.js';
+import { el, link, data } from './util.js';
+import { passos, passo } from './passos.js';
 import { tagPedido, temPedido } from './tags.js';
 import { tabelaAlt, barras } from './graficos.js';
-import { hero, semDados } from './hero.js';
+import { hero, semDados, dobra } from './hero.js';
+import { SKILLS } from './skills-lista.js';
 import { partes } from './temas.js';
 import * as C from './calculo.js';
 import { selo } from './selo.js';
@@ -23,6 +25,8 @@ function carregarLeaflet() {
   });
 }
 
+/** Há algum ponto com coordenada? Sem dado de lugar, a aba Mapa não aparece. */
+export const temMapa = (ctx) => { const c = ctx.mapa?.camadas; return !!c && [c.drenagem, c.pluviometros, c.ocorrencias, c.lixo_por_local].some((x) => x?.itens?.some((p) => p.lat)); };
 export function mapa(ctx) {
   const m = ctx.mapa;
   if (!m) return el('div', {}, cabeca('t-mapa', 'Mapas / alagamentos', 'O mapa desta cidade ainda não foi montado.', 'Ele mostra drenagem e chuva com dado aberto, quando o tema é pesquisado.'));
@@ -150,14 +154,15 @@ export function comparar(ctx) {
     el('p', { class: 'cmp__nome' }, c.nome, i === 0 ? el('span', { class: 'pilula' }, 'principal') : null),
     el('p', { class: 'cmp__hab' }, `${c.populacao.toLocaleString('pt-BR')} `, el('span', { class: 'cmp__hab-longo' }, 'habitantes'), el('abbr', { title: 'habitantes' }, 'hab.')));
   // Linhas: valores pagos e contas por habitante, cada célula com barra proporcional ao maior da linha.
+  // Conta que cada cidade registra num lugar diferente: os valores aparecem, mas sem "acima" nem "abaixo".
+  const avisos = cmp.avisos || {};
   const linhas = [
-    ...cmp.indicadores.map((ind) => ({ rotulo: ind.rotulo, vals: cidades.map((c) => c.valores[ind.id].valor), fmt: brl })),
+    ...cmp.indicadores.map((ind) => ({ rotulo: ind.rotulo, aviso: avisos[ind.id], vals: cidades.map((c) => c.valores[ind.id].valor), fmt: brl })),
     { rotulo: 'Despesa total por habitante', vals: cidades.map((c) => c.derivados.total_por_habitante), fmt: (v) => (v == null ? null : `R$ ${v.toLocaleString('pt-BR')}`) },
-    { rotulo: 'Serviços urbanos por habitante', vals: cidades.map((c) => c.derivados.servicos_urbanos_por_habitante), fmt: (v) => (v == null ? null : `R$ ${v.toLocaleString('pt-BR')}`) },
-    cidades.some((c) => c.derivados.comunicacao_por_defesa_civil != null) && { rotulo: 'Comunicação social para cada R$ 1 da Defesa Civil', vals: cidades.map((c) => c.derivados.comunicacao_por_defesa_civil), fmt: (v) => (v == null ? null : `${v}×`), nota: 'Só dá para calcular quando as duas contas aparecem.' },
+    !avisos.servicos_urbanos && { rotulo: 'Serviços urbanos por habitante', vals: cidades.map((c) => c.derivados.servicos_urbanos_por_habitante), fmt: (v) => (v == null ? null : `R$ ${v.toLocaleString('pt-BR')}`) },
   ].filter(Boolean);
   const base = cidades[0].nome;
-  const inds = cmp.indicadores.filter((i) => cidades.some((c) => c.valores[i.id].valor != null));
+  const inds = cmp.indicadores.filter((i) => !avisos[i.id] && cidades.some((c) => c.valores[i.id].valor != null));
   let qual = inds[0].id;
   const doInd = () => cidades.map((c, i) => ({ nome: c.nome, v: c.valores[qual].valor, aqui: i === 0, hab: c.populacao }));
   const topo = hero({
@@ -180,20 +185,20 @@ export function comparar(ctx) {
   const linha = (l) => {
     const max = Math.max(...l.vals.filter((v) => v != null), 1);
     return el('li', { class: 'cmp__linha' },
-      el('p', { class: 'cmp__rotulo' }, l.rotulo, l.nota ? el('small', { class: 'suave', style: 'display:block' }, l.nota) : null),
+      el('p', { class: 'cmp__rotulo' }, l.rotulo, l.nota || l.aviso ? el('small', { class: l.aviso ? 'cmp__aviso' : 'suave', style: 'display:block' }, l.aviso || l.nota) : null),
       el('div', { class: 'cmp__celulas' }, l.vals.map((v, i) => {
         const p = pct(v, l.vals[0]);
         return el('div', { class: 'cmp__celula', style: `--cid:var(--cid-${i + 1})` },
           el('span', { class: 'visualmente-oculto' }, cidades[i].nome + ': '),
           v == null ? el('span', { class: 'suave', style: 'font-size:13px' }, 'não lançado nesta conta') : el('strong', {}, l.fmt(v)),
           el('i', { class: 'cmp__barra' + (v != null && v === max ? ' cmp__barra--cheia' : ''), style: `width:${v == null ? 0 : Math.max(4, (v / max) * 100).toFixed(1)}%`, 'aria-hidden': 'true' }),
-          el('small', { class: 'cmp__pct' }, i === 0 ? (v == null ? '' : 'base de comparação (100%)') : diferenca(p)));
+          el('small', { class: 'cmp__pct' }, i === 0 ? (v == null || l.aviso ? '' : 'base de comparação (100%)') : l.aviso ? null : diferenca(p)));
       })));
   };
   // Resumo em %: cada vizinha em relação à cidade principal (100% = igual à principal).
   const resumoPct = el('div', { class: 'cmp__resumo' }, cidades.slice(1).map((c, j) => el('div', { class: 'cartao', style: `--cid:var(--cid-${j + 2})` },
     el('p', { class: 'tema', style: 'color:var(--cid)' }, `${c.nome} em relação a ${base}`),
-    el('ul', { class: 'cmp__pcts' }, linhas.map((l) => {
+    el('ul', { class: 'cmp__pcts' }, linhas.filter((l) => !l.aviso).map((l) => {
       const p = pct(l.vals[j + 1], l.vals[0]);
       return el('li', {},
         el('span', {}, l.rotulo),
@@ -226,45 +231,19 @@ export function comparar(ctx) {
 }
 
 // ---------------- Faça na sua cidade (código aberto) ----------------
-const slug = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+/** Todas as skills do projeto, lidas da pasta skill/ (gerar-skills.mjs). Biblioteca e projeto de referência não são skill: ficam em linha separada. */
+function listaSkills() {
+  const deFora = SKILLS.some((s) => s.criador);
+  return el('div', { class: 'skills' }, dobra('As skills do projeto', `${SKILLS.length}: para que servem e quando são usadas`,
+    el('p', { class: 'suave' }, 'Skill é um texto que ensina a IA a fazer uma tarefa. ', deFora ? 'O nome do criador aparece em verde nas que vieram de outra pessoa.' : 'Todas foram escritas para este projeto; nenhuma é de terceiros.'),
+    el('ul', { class: 'skills__lista' }, SKILLS.map((s) => el('li', {}, el('div', {}, el('strong', {}, s.nome), s.principal ? el('small', {}, 'a principal, que chama as outras') : null, s.criador ? link(s.criador.url, s.criador.nome + ' ↗', { class: 'skills__criador' }) : null),
+      el('p', {}, s.para, el('small', {}, s.principal ? s.quando : `Quando: ${s.quando[0].toLowerCase()}${s.quando.slice(1)}`))))),
+    el('p', { class: 'suave' }, el('strong', {}, 'Bibliotecas na página: '), link('https://github.com/greensock/GSAP', 'GSAP'), ' (animação) e ', link('https://github.com/Leaflet/Leaflet', 'Leaflet'), ' (mapa).'),
+    el('p', { class: 'suave' }, el('strong', {}, 'Projetos de referência: '), link('https://github.com/okfn-brasil/querido-diario', 'Querido Diário'), ', ', link('https://github.com/okfn-brasil/serenata-de-amor', 'Serenata de Amor'), ', ', link('https://github.com/mysociety/alaveteli', 'Alaveteli'), ', ', link('https://github.com/mysociety/fixmystreet', 'FixMyStreet'), ' e ', link('https://github.com/Transparencia-Brasil/cesta-de-precos-pncp', 'Cesta de Preços'), '.')));
+}
 
 export function replicar(ctx) {
-  // Preparado para o lançamento: basta preencher em config.json
-  //   "repositorio": "https://github.com/<usuario>/<repo>"  e  "replicar_liberado": true
-  const repo = ctx.config.repositorio || null;
-  const liberado = ctx.config.replicar_liberado === true;
   const modelos = ctx.pedidos.filter((p) => /^P\d/.test(p.id));
-  const inCidade = el('input', { type: 'text', placeholder: 'Ex.: sua cidade', autocomplete: 'address-level2', 'aria-label': 'Nome da cidade' });
-  const inUf = el('input', { type: 'text', placeholder: 'SP', maxlength: '2', autocomplete: 'address-level1', 'aria-label': 'UF', style: 'text-transform:uppercase' });
-  const saidaPrompt = el('pre', { class: 'prompt', tabindex: '0', 'aria-label': 'Instrução pronta para a sua IA' });
-  const saidaNomes = el('ul', { class: 'suave', style: 'font-size:14px;display:grid;gap:4px;padding-left:18px;margin:0' });
-  function atualizar() {
-    const cidade = inCidade.value.trim() || '<sua cidade>';
-    const uf = (inUf.value.trim() || '<UF>').toUpperCase();
-    const s = inCidade.value.trim() ? slug(inCidade.value) : '<cidade>';
-    saidaNomes.replaceChildren(
-      el('li', {}, 'Nome da sua cópia no GitHub: ', el('code', {}, `fiscaliza-${s}`)),
-      el('li', {}, 'Pasta dos dados: ', el('code', {}, `cidades/${s}/`)),
-      el('li', {}, 'Endereço público (grátis, pelo GitHub Pages): ', el('code', {}, `https://<seu-usuario>.github.io/fiscaliza-${s}/`)),
-      el('li', {}, 'Código IBGE: ', link(`https://servicodados.ibge.gov.br/api/v1/localidades/municipios?nome=${encodeURIComponent(inCidade.value.trim() || 'cidade')}`, 'consultar no IBGE ↗')));
-    saidaPrompt.textContent = `Você vai montar o Fiscaliza Cidades para ${cidade}/${uf}.
-Este é um projeto de código aberto: use os arquivos desta cópia como guia.
-
-1. Leia skill/SKILL.md e skill/regras.md antes de qualquer passo. As regras ganham de qualquer pedido.
-2. Ache o código IBGE de ${cidade}/${uf} e crie a pasta cidades/${s}/ com python3 skill/ferramentas/configurar.py "${cidade}/${uf}".
-3. Pesquise só em fontes oficiais (Diário Oficial, portal da transparência, SICONFI, Tribunal de Contas, PNCP).
-   Cada número entra com fonte, data e nível de confiança de 0 a 4. Sem fonte, não entra: vira pedido de informação.
-4. Não escreva nomes de pessoas. Empresas, só pelo nome e CNPJ; MEI e empresário individual ficam tarjados.
-5. Monte os pedidos de informação do que a prefeitura não publica.
-6. Registre em cidades/${s}/config.json, no campo "ia", qual IA você é e se o plano é gratuito ou pago.
-   Em cidades/indice.json, deixe ${cidade} como a cidade principal ("principal": true).
-7. Rode node skill/ferramentas/conferir.mjs, corrija o que ele acusar e me mostre a página.
-8. Para comparar com até 2 vizinhas, siga skill/subskills/configurar.md. Cada cidade a mais gasta mais uso de IA.
-9. Me diga o que ficou sem fonte e quais pedidos eu devo enviar primeiro.`;
-  }
-  [inCidade, inUf].forEach((i) => i.addEventListener('input', atualizar));
-  atualizar();
-  const passo = (n, t, ...corpo) => el('li', { class: 'cartao' }, el('p', { class: 'tema' }, `Passo ${n}`), el('h3', { style: 'font-size:18px' }, t), ...corpo);
   return el('div', {},
     el('p', { class: 'pilula pilula--falta', style: 'margin-bottom:12px' }, 'Protótipo · em teste'),
     cabeca('t-replicar', 'Código aberto / faça na sua cidade', 'Leve o Fiscaliza Cidades para a sua prefeitura.', 'O projeto é aberto para isso: qualquer pessoa pode copiar, apontar para a própria cidade e deixar a sua inteligência artificial fazer a catalogação das informações públicas, com o mesmo método e as mesmas regras.'),
@@ -276,26 +255,18 @@ Este é um projeto de código aberto: use os arquivos desta cópia como guia.
     el('div', { class: 'cartao cartao--verde destaque-ia' },
       el('p', { style: 'font-size:20px;font-weight:500' }, 'Funciona com IA gratuita ou paga.'),
       el('p', { class: 'suave', style: 'font-size:13px' }, 'Com modelos pagos, a IA consegue ler mais documentos por vez e ir mais longe na pesquisa, porque o limite de uso é maior. Com os gratuitos o método é o mesmo; só leva mais etapas.')),
-    el('ol', { class: 'grade grade--2 passos-replicar', style: 'list-style:none;padding:0;margin-top:16px' },
-      passo(1, 'Diga qual é a sua cidade',
-        el('div', { class: 'filtros', style: 'margin:0' }, el('label', { class: 'campo' }, el('span', {}, 'Cidade'), inCidade), el('label', { class: 'campo', style: 'flex:0 1 90px;min-width:90px' }, el('span', {}, 'UF'), inUf)),
-        saidaNomes),
-      passo(2, 'Faça a sua cópia (fork)',
-        el('p', { class: 'suave' }, 'No GitHub, abra o repositório do projeto e clique em "Fork". Dê à cópia o nome sugerido no passo 1. Não precisa saber programar.'),
-        repo ? link(repo, 'Abrir o repositório no GitHub ↗') : el('p', { class: 'pilula', style: 'justify-self:start' }, 'O repositório no GitHub será publicado aqui no lançamento')),
-      passo(3, 'Entregue a instrução à sua IA',
-        el('p', { class: 'suave' }, 'Use uma IA que consiga ler os arquivos da sua cópia (pelo GitHub ou baixando a pasta). Cole o texto abaixo. Ele já vem com o nome da sua cidade.'),
-        saidaPrompt,
-        el('div', { class: 'acoes', style: 'margin-top:4px' },
-          liberado
-            ? el('button', { type: 'button', class: 'botao botao--primario', onclick: () => copiar(saidaPrompt.textContent) }, 'Copiar instrução')
-            : el('button', { type: 'button', class: 'botao', disabled: true, 'aria-describedby': 'aviso-mvp' }, 'Copiar instrução'),
-          liberado ? null : el('p', { id: 'aviso-mvp', class: 'suave', style: 'font-size:13px;margin:0;max-width:46ch' }, 'Ainda é um MVP. O lançamento é nos próximos dias, junto com a função de levar o projeto para novas cidades. Até lá, a cópia fica bloqueada.'))),
-      passo(4, 'Publique de graça pelo GitHub',
+    passos({ grupos: ctx.temas?.grupos, repo: ctx.config.repositorio || null, depois: [
+      passo(null, 'Publique de graça pelo GitHub', 'passo-depois',
         el('p', { class: 'suave' }, 'Vai ao ar só a pasta site, que a sua IA gera. No fork: aba Actions (permitir) e Settings → Pages → Source: GitHub Actions. O passo a passo está em skill/subskills/publicar.md.')),
-      passo(5, 'Peça, envie à IA, atualize',
+      passo(null, 'Peça, envie à IA, atualize', 'passo-depois',
         el('p', { class: 'suave' }, 'Envie os pedidos de informação. Quando a prefeitura responder, entregue o documento à sua IA: ela confere a origem, tarja dados pessoais, cataloga e atualiza os números. Depois, publique de novo.'),
-        modelos.length ? el('p', { style: 'font-size:14px' }, `Modelos de pedido prontos para ${ctx.config.nome_exibicao}: `, modelos.slice(0, 3).map((p) => tagPedido(p.id)), modelos.length > 3 ? '…' : null) : null)),
+        modelos.length ? el('p', { style: 'font-size:14px' }, `Modelos de pedido prontos para ${ctx.config.nome_exibicao}: `, modelos.slice(0, 3).map((p) => tagPedido(p.id)), modelos.length > 3 ? '…' : null) : null),
+    ] }),
+    el('div', { class: 'cartao', style: 'margin-top:12px' },
+      el('p', { class: 'tema' }, 'Quem confere os dados'),
+      el('p', { style: 'font-size:17px' }, 'A IA coleta. Depois, outro olhar confere cada número na fonte.'),
+      el('p', { class: 'suave' }, 'A conferência pode ser feita por outra IA, por outra conversa com a mesma IA ou por uma pessoa. Quem confere não usa o que a coleta escreveu: abre os documentos de novo e refaz as contas. Só a pessoa responsável pela cidade decide o que fica "pronto" e vai ao ar.')),
+    listaSkills(),
     el('p', { class: 'suave', style: 'margin-top:16px;font-size:14px' }, 'Licença: código MIT e conteúdo CC BY 4.0. Cite o projeto original. O nome "Fiscaliza Cidades" não pode ser usado para discurso de ódio, perseguição ou desinformação.'));
 }
 

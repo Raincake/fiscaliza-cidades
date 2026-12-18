@@ -30,7 +30,7 @@ Dados com 3 ou 1 barra aparecem com o aviso **"divulgado sem documentação de o
 - **Quanto disso é evitável**: estimativa, com faixa mínima–máxima e conta aberta, **só dentro da calculadora** (Dominó).
 - **Só dado da própria cidade** (2026-11-24): a página e a calculadora usam números documentados da própria cidade. Preço de tabela de outro lugar (ex.: SIURB, de São Paulo) e premissa do projeto não entram sozinhos na conta: começam vazios e a pessoa simula. A exceção é **Comparar cidades**, que mostra as outras cidades de propósito e deve estar sempre atualizado.
 - **Imagens e vídeos de cada cidade partem dos big numbers dela** (2026-11-24): quanto custa, R$ por tonelada, o que chama atenção e o que falta (`app/js/numeros-principais.mjs`). Quando esses números mudarem, regrave.
-- **Fora da calculadora não há estimativa.** O padrão do dominó na História, no Resumo, no placar e no Compartilhar é o **preço por tonelada** da própria cidade (coleta + destino final; se não houver, só o destino final).
+- **Fora da calculadora não há estimativa.** O padrão do dominó no Resumo, no placar e no Compartilhar é o **preço por tonelada** da própria cidade (coleta + destino final; se não houver, só o destino final).
 
 ## 4. Mutirões cidadãos têm registro próprio
 - Os mutirões feitos por pessoas físicas e coletivos têm autoria e data registradas pelo projeto, para não serem confundidos com ações da prefeitura no mesmo dia.

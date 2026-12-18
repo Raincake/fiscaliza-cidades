@@ -1,5 +1,6 @@
 // empresas.js — aba Empresas: a pergunta escolhe a empresa e o serviço; embaixo vêm as atividades, o preço de cada
-// serviço dentro da própria cidade, o contrato e os registros. Empresa é sempre identificada pelo CNPJ. Dados: empresas.json e precos.json.
+// serviço dentro da própria cidade, o contrato e os registros. Empresa é sempre identificada pelo CNPJ.
+// Situação, matriz ou filial e endereço vêm só de cadastro.json (skill/ferramentas/consultar_cnpj.mjs). Dados: empresas.json e precos.json.
 import { el, link, data, copiar, movimentoReduzido } from './util.js';
 import { selo } from './selo.js';
 import * as C from './calculo.js';
@@ -7,10 +8,11 @@ import { tagPedido, temPedido } from './tags.js';
 import { hero, detalhe, dobra, semDados } from './hero.js';
 import { barras } from './graficos.js';
 import { partes } from './temas.js';
+import { limpar, formatar, endereco, mapa, titulo, filiaisRuins, EM_VERIFICACAO, FECHADA } from './cnpj.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const sv = (tag, at = {}, texto) => { const n = document.createElementNS(SVG, tag); for (const [k, v] of Object.entries(at)) n.setAttribute(k, v); if (texto !== undefined) n.textContent = texto; return n; };
-const soNum = (c) => String(c || '').replace(/\D/g, '');
+const soNum = limpar;
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 const mesAno = (d) => { const [a, m] = d.split('-'); return `${MESES[m - 1]} de ${a}`; };
 const arred = (v) => (v >= 1000 ? Math.round(v) : Math.round(v * 100) / 100);
@@ -127,8 +129,54 @@ function atividades(e) {
     el('p', { class: 'suave' }, 'É o registro na Receita. Não prova o que ela faz de fato. ', link(a.url, 'ver fonte ↗'), a.consultado_em ? ` · consulta em ${data(a.consultado_em)}` : ''));
 }
 
+const cadastroDe = (ctx, e) => ctx.cadastro?.cnpjs?.[limpar(e.cnpj)] || ctx.cadastro?.cnpjs?.[e.id];
+const situacao = (c) => (!c ? 'cadastro ainda não consultado' : c.situacao === EM_VERIFICACAO ? 'situação em verificação' : c.situacao === FECHADA ? `fechada pela empresa em ${data(c.situacao_em)}` : c.situacao.toLowerCase() + (c.situacao === 'Ativa' ? '' : ` desde ${data(c.situacao_em)}, conferida na Receita em ${data(c.conferencia?.em)}`));
+/** Filial com situação ruim aparece na empresa, dizendo qual filial: a empresa responde por ela. */
+const linhasFiliais = (ctx, cnpj) => filiaisRuins(ctx.cadastro, cnpj).map(([n, x]) => el('p', { class: 'ende' }, el('span', { class: 'pilula' }, 'filial'), el('span', {}, `${titulo(x.endereco.municipio)}-${x.endereco.uf}, ${formatar(n)}: ${situacao(x)}`)));
+/** Se o contrato usa uma filial, diz a situação das duas. */
+const situacaoDe = (ctx, c) => (c?.tipo === 'filial' ? `filial ${situacao(c).replace('situação ', '')} · matriz ${situacao(ctx.cadastro.cnpjs[c.matriz]).replace('situação ', '')}` : situacao(c));
+/** Endereço do cadastro, com a etiqueta matriz ou filial. O clique abre o Google Maps em outra aba; nada do Google carrega antes. */
+function linhaEndereco(c) {
+  const texto = endereco(c.endereco), url = mapa(c.endereco);
+  return el('p', { class: 'ende' }, el('span', { class: 'pilula' }, c.tipo), url
+    ? el('a', { href: url, target: '_blank', rel: 'noopener noreferrer', title: 'Abrir no Google Maps', 'aria-label': `${texto}. Abrir no Google Maps, em outra aba` }, texto, ' ↗') : el('span', {}, texto));
+}
+/** Contrato com CNPJ de filial mostra os dois endereços: o da filial e o da matriz. */
+function enderecos(ctx, c) {
+  const m = c.tipo === 'filial' ? ctx.cadastro.cnpjs[c.matriz] : null;
+  return [linhaEndereco(c), m ? linhaEndereco(m) : null];
+}
+function blocoEndereco(ctx, e) {
+  const c = cadastroDe(ctx, e); if (!c) return null;
+  return el('div', { class: 'emp__endereco' }, el('h4', {}, c.uma_pessoa ? 'Cidade no cadastro' : 'Endereço no cadastro'), enderecos(ctx, c), c.uma_pessoa ? null : linhasFiliais(ctx, e.cnpj),
+    el('p', { class: 'suave' }, c.uma_pessoa ? 'É uma empresa de uma pessoa só. O endereço pode ser a casa dela, por isso mostramos apenas a cidade. ' : 'É o que está na Receita. O mapa não prova que a empresa funciona lá. ', c.url ? link(c.url, 'ver fonte ↗') : null, c.url ? ' · ' : '', `consulta em ${data(c.consultado_em)}`));
+}
+/** Frase de destaque, linha do tempo e pagamentos de uma empresa. Tudo vem de empresas.json: destaque, linha_do_tempo e pagamentos. */
+function blocoHistoria(ctx, e) {
+  const d = e.destaque, l = e.linha_do_tempo || [], p = e.pagamentos; if (e.tarjar || (!d && !l.length && !p)) return null;
+  const valores = (itens) => el('ul', { class: 'emp__valores' }, itens.map((x) => el('li', {}, el('span', {}, x.periodo[0].toUpperCase() + x.periodo.slice(1)), el('span', { class: 'num' }, C.brl(x.valor)), x.nota ? el('small', {}, x.nota) : null)));
+  return el('section', { class: 'emp__bloco emp__historia' },
+    d ? el('div', { class: 'emp__destaque' }, el('p', {}, d.texto)) : null,
+    d?.aviso ? el('p', { class: 'emp__aviso' }, d.aviso, temPedido(ctx, d.pedido) ? [' Pedido das certidões: ', tagPedido(d.pedido)] : null) : null,
+    el('div', { class: 'emp__historia-grade' },
+      l.length ? el('div', {}, el('h4', {}, 'Linha do tempo'), el('ol', { class: 'emp__linha' }, l.map((x) => el('li', {}, el('time', { class: 'mono', datetime: x.data }, data(x.data)), el('p', {}, x.texto), el('small', {}, link(x.url, `${x.fonte} ↗`)))))) : null,
+      p ? el('div', { class: 'emp__pagos' }, el('h4', {}, p.titulo), el('p', { class: 'numero' }, C.brl(p.total)), el('p', { class: 'suave' }, `De ${p.periodo}.`), valores(p.itens), el('p', { class: 'suave' }, p.nota),
+        p.antes?.length ? el('details', {}, el('summary', {}, 'Pagamentos anteriores'), valores(p.antes)) : null,
+        el('p', { class: 'suave' }, link(p.url, `${p.fonte} ↗`), ` · consulta em ${data(p.consultado_em)}`)) : null));
+}
+function blocoMembros(ctx, e) {
+  const l = [...(e.membros || []), ...(e.consorciadas || [])]; if (!l.length || e.tarjar) return null;
+  const socias = l.every((m) => m.papel === 'sócia');
+  return el('section', { class: 'emp__bloco' }, el('h4', {}, socias ? (l.length > 1 ? 'Empresas sócias' : 'Empresa sócia') : 'Empresas do consórcio'),
+    el('ul', { class: 'emp__membros' }, l.map((m) => {
+      const c = ctx.cadastro?.cnpjs?.[limpar(m.cnpj)], nome = m.razao_social === m.razao_social.toUpperCase() ? titulo(m.razao_social) : m.razao_social;
+      return el('li', {}, el('strong', {}, nome, m.papel === 'líder' ? ' (líder)' : ''), el('p', { class: 'mono suave emp__cnpj' }, `${formatar(m.cnpj)} · ${situacaoDe(ctx, c)}`), c ? enderecos(ctx, c) : null, linhasFiliais(ctx, m.cnpj),
+        c ? el('p', { class: 'suave' }, c.url ? link(c.url, 'ver fonte ↗') : null, ` · consulta em ${data(c.consultado_em)}`) : null);
+    })));
+}
+
 function contrato(ctx, e, f) {
-  const pago = (ctx.precos?.pagamentos || []).find((p) => p.cnpj === soNum(e.cnpj));
+  const pago = (ctx.precos?.pagamentos || []).find((p) => (p.empresa ? p.empresa === e.id : p.cnpj === soNum(e.cnpj)));
   const linha = (t, v, obs) => el('li', {}, el('span', {}, t), el('span', { class: 'num' }, v), el('small', {}, obs));
   const pedido = `Pesquise no PNCP e no Tribunal de Contas do estado os contratos e pagamentos do CNPJ ${e.cnpj} em outras cidades. Aceite só registros em que o CNPJ do fornecedor seja exatamente esse, nunca pelo nome. Traga cidade, objeto, valor, datas e link de cada um, e siga as regras de skill/subskills/integridade-fornecedor.md.`;
   return el('section', { class: 'emp__bloco' }, el('h4', {}, 'Contrato com a cidade'),
@@ -153,8 +201,6 @@ function registros(ctx, e) {
         el('dt', {}, 'Tipo'), el('dd', {}, e.natureza),
         el('dt', {}, 'Contrato'), el('dd', {}, e.contrato),
         e.tarjar ? null : [el('dt', {}, 'Sócios'), el('dd', {}, 'Dado pessoal público: ', link(e.qsa_url, 'consulte na fonte oficial'), '.')]),
-      e.membros?.length ? el('div', {}, el('p', { class: 'etiqueta' }, /consórcio/.test(e.natureza) ? 'Empresas do consórcio' : 'Sócia pessoa jurídica'),
-        el('ul', { class: 'verificacoes' }, e.membros.map((m) => el('li', { class: m.alerta ? 'registro' : '' }, el('span', { class: 'marca-v', 'aria-hidden': 'true' }, m.alerta ? '!' : '✓'), el('span', {}, `${m.razao_social} (${m.cnpj}): ${m.situacao}. `, link(m.url, 'fonte')))))) : null,
       el('p', { class: 'etiqueta' }, 'Verificações'),
       el('ul', { class: 'verificacoes' }, e.verificacoes.map((v) => el('li', { class: v.resultado === 'registro' ? 'registro' : v.resultado === 'nada consta' ? '' : 'espera' },
         el('span', { class: 'marca-v', 'aria-hidden': 'true' }, marca(v.resultado)),
@@ -174,11 +220,11 @@ export function empresas(ctx) {
   const P = new Map(ordem.map((e) => [e.id, precosDa(ctx, e)]));
   const blocos = new Map(ordem.map((e) => [e.id, blocoPrecos(ctx, P.get(e.id), (id) => { servico = id; topo.atualizar(); topo.scrollIntoView({ block: 'start' }); })]));
   const fichas = ordem.map((e) => {
-    const f = valorDe(e), a = e.atividades;
+    const f = valorDe(e), a = e.atividades, c = cadastroDe(ctx, e);
     return el('article', { class: 'empresa emp', id: `empresa-${e.id}`, tabindex: '-1', 'aria-label': nome(e), hidden: true },
       el('div', { class: 'emp__topo' }, el('div', {},
-        el('p', { class: 'mono suave emp__cnpj' }, [e.tarjar ? '██.███.███/████-██' : e.cnpj, a ? a.situacao.toLowerCase() : null, a?.abertura ? `desde ${a.abertura.slice(0, 4)}` : null].filter(Boolean).join(' · ')),
-        el('h4', { class: 'emp__nome' }, nome(e)), el('p', { class: 'suave' }, e.servico + '.')), atividades(e)),
+        el('p', { class: 'mono suave emp__cnpj' }, [e.tarjar ? '██.███.███/████-██' : e.cnpj, situacaoDe(ctx, c), a?.abertura ? `aberta em ${a.abertura.slice(0, 4)}` : null].filter(Boolean).join(' · ')),
+        el('h4', { class: 'emp__nome' }, nome(e)), e.etiqueta && !e.tarjar ? el('p', {}, el('span', { class: 'pilula' }, e.etiqueta)) : null, el('p', { class: 'suave' }, e.servico + '.'), blocoEndereco(ctx, e)), atividades(e)), blocoHistoria(ctx, e), blocoMembros(ctx, e),
       blocos.get(e.id), contrato(ctx, e, f), registros(ctx, e));
   });
   const lista = (e) => etapas(ctx, P.get(e.id).servicos.find((s) => s.id === servico)).filter((c) => P.get(e.id).ids.has(c.id));
@@ -192,7 +238,7 @@ export function empresas(ctx) {
   const topo = hero({
     id: 't-empresas', kicker: 'Limpeza urbana / empresas',
     frase: () => {
-      const emp = { rotulo: 'Empresa', itens: ordem.map((e) => [e.id, curto(e)]), valor: atual.id, ao: (v) => { mostrar(v); history.replaceState(history.state, '', `${location.pathname}${location.search}#empresa-${v}`); } };
+      const emp = { rotulo: 'Empresa', itens: ordem.map((e) => [e.id, curto(e), false, e.tarjar ? null : e.etiqueta]), valor: atual.id, ao: (v) => { mostrar(v); history.replaceState(history.state, '', `${location.pathname}${location.search}#empresa-${v}`); } };
       const p = P.get(atual.id);
       return p ? ['Qual o preço da empresa ', emp, ' para ', { rotulo: 'Serviço', itens: p.servicos.map((s) => [s.id, s.nome[0].toLowerCase() + s.nome.slice(1)]), valor: servico, ao: (v) => { servico = v; } }, '?'] : ['Qual o valor do contrato da empresa ', emp, '?'];
     },

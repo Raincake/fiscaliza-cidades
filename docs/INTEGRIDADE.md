@@ -38,12 +38,12 @@ Com base na Lei 12.527/2011, solicito, para os Contratos [números], cópia das 
 
 | # | Ponto | Fonte | Acesso | Sinal de alerta objetivo |
 |---|---|---|---|---|
-| 1 | Situação e idade do CNPJ | https://minhareceita.org/<cnpj> · https://brasilapi.com.br/api/cnpj/v1/<cnpj> | API aberta | Situação diferente de ativa; "inexistência de fato"; aberta de 12 a 24 meses antes da licitação; CNAE sem relação com o objeto |
+| 1 | Situação e idade do CNPJ | https://minhareceita.org/<cnpj> · https://brasilapi.com.br/api/cnpj/v1/<cnpj> | API aberta | Suspensa, inapta ou nula, na matriz ou numa filial (dizendo qual); baixada, só na matriz. Filial que a empresa fechou não é problema, e a matriz nem sempre termina em 0001; "inexistência de fato"; aberta de 12 a 24 meses antes da licitação; CNAE sem relação com o objeto |
 | 2 | Capacidade econômica | Receita (capital), edital, balanço | Aberto | Capital muito abaixo do valor anual do contrato ou do mínimo do edital (Lei 14.133, art. 69) |
 | 3 | Endereço | Receita + mapa | Aberto | Endereço residencial ou sala virtual; mesmo endereço de concorrentes ou consorciadas |
 | 4 | Sócios e vínculos | QSA da Receita; CNPJ dos sócios PJ | API aberta | Sócia PJ inapta ou baixada; sócio, endereço ou contador em comum entre licitantes; troca de sócios perto da licitação |
 | 5 | Histórico societário | JUCESP (pago) · DOE Empresarial | Pago / aberto | Saída de sócios antes do certame; sucessão para escapar de sanção (Lei 14.133, art. 160) |
-| 6 | CEIS / CNEP | CSV diário: `https://dadosabertos-download.cgu.gov.br/PortalDaTransparencia/saida/ceis/AAAAMMDD_CEIS.zip` (e `/cnep/`) | CSV aberto (web com anti-robô; API com chave) | Registro vigente. Ver a **abrangência** e a data final |
+| 6 | CEIS / CNEP | CSV diário: `https://dadosabertos-download.cgu.gov.br/PortalDaTransparencia/saida/ceis/AAAAMMDD_CEIS.zip` (e `/cnep/`) | CSV aberto (web com anti-robô; API com chave) | Registro vigente na matriz ou em qualquer filial (buscar pelos 8 primeiros dígitos). Ver a **abrangência** e a data final |
 | 7 | Consulta consolidada do TCU | `https://certidoes-apf.apps.tcu.gov.br/api/rest/publico/certidoes/<cnpj>?seEmitirPDF=false` | API aberta | "Consta" em Inidôneos, CEIS ou CNEP |
 | 8 | Improbidade | CNIA/CNJ | Captcha, consulta manual | Condenação com proibição de contratar |
 | 9 | Tribunal de Contas do estado | Lista de punidos do tribunal (em SP, TCE-SP apenados, com captcha) · jurisprudência · notícias | Manual | Impedimento; contrato julgado irregular; licitação suspensa |
@@ -58,6 +58,9 @@ Base legal: Lei 14.133/2021 (arts. 14, 25 §4º, 60, 67, 69, 75 VIII, 91 §4º, 
 ## 5. Publicação (LGPD e cuidado jurídico)
 - Mostrar só a **empresa**: CNPJ, situação, sanção e fatos com fonte. Sócio pessoa física aparece só quando o próprio registro oficial o cita, e sem CPF.
 - Usar sempre o termo exato: "consta no CEIS", "processo em andamento", "citada em reportagem". **Nunca** "fraude", "laranja", "empresa fantasma" nem "desonestidade". "Inexistência de fato" só aparece **entre aspas, como termo da Receita**.
-- Guardar data e hora de cada consulta, porque cadastros mudam.
+- Guardar a data de cada consulta, porque cadastros mudam. Com mais de 30 dias, consultar de novo.
+- Matriz e filial são a mesma empresa. Punição ou irregularidade de filial aparece como da empresa, dizendo qual filial. Filial fechada pela própria empresa não vira alerta nem fato.
+- Situação ruim só vai ao ar depois que **uma pessoa** conferir no site da Receita. Até lá, a página diz "em verificação".
+- Endereço: o do cadastro, com a etiqueta matriz ou filial. Empresa de uma pessoa só mostra apenas a cidade.
 - Dar direito de resposta à empresa e à prefeitura antes de publicar.
 - Fazer revisão jurídica antes da primeira publicação desta seção.

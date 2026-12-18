@@ -55,18 +55,18 @@ O desenho da régua muda por categoria (opção `estilo` de `selo()`):
 
 | Estilo | Desenho | Onde aparece |
 |---|---|---|
-| `sinal` | barras verticais crescentes (sinal de celular) | linhas de fonte, taxa do lixo, calculadora, rodapé |
+| `sinal` | barras verticais crescentes (sinal de celular) | linhas de fonte, taxa do lixo, calculadora |
 | `wifi` | ponto + 3 arcos (sinal de internet) | tabela de fontes |
 | `meialua` | medidor de meia-lua em 4 fatias | cartões de fatos |
-| `segmentos` | 4 barras coloridas horizontais | dinheiro, contratos, empresas, resumo, história |
+| `segmentos` | 4 barras coloridas horizontais | dinheiro, contratos, empresas, resumo |
 
 ## Tipografia
 Duas famílias do Figma, livres (OFL) no Google Fonts.
 
 | Papel | Fonte | Tamanho |
 |---|---|---|
-| Número gigante (história) | Geist 500 | 64–104px, `letter-spacing: -.02em` |
-| Título da história | Geist 500 | 32–44px, linha 1.2 |
+| Número gigante | Geist 500 | 64–104px, `letter-spacing: -.02em` |
+| Título de destaque | Geist 500 | 32–44px, linha 1.2 |
 | Título de seção | Geist 500 | 28–36px |
 | Número de cartão | Geist 500 | 36–48px |
 | Texto | Geist 400 | 16px/1.5 |
@@ -99,7 +99,7 @@ Raio: `--raio` 6px (cartões e botões), `--raio-p` 4px. Espaços em múltiplos 
 - **Botões − e +** (`.passo`): centralizados, número no meio (campo editável) e a referência embaixo ("toneladas por ano"). Vazio mostra "—".
 - **Interruptor** (`.interruptor`): trilho com quadrado que desliza; ligado em verde.
 - **Tag de pedido** (`.tag-pedido`, `js/tags.js`): P1, P2… P9b e Recurso. Cada pedido tem **uma cor fixa** (tabela abaixo), texto escuro em Plex Mono negrito, borda na cor escurecida e **um pixel quadrado em cada canto** que acompanha o tamanho da caixa (`--px`; 4px na tag normal, 6px na `--grande`). Aparece em todo lugar onde um pedido é citado e leva ao modelo do pedido. O texto é sempre escuro (`#0b0f08`), para ter contraste em qualquer cor.
-- **Botão de compartilhar** (`.botao--partilha`): ícone de pixel ao lado de cada número importante (história, resumo, fatos). Abre a tela Compartilhar com o fato escolhido.
+- **Botão de compartilhar** (`.botao--partilha`): ícone de pixel ao lado de cada número importante (resumo, fatos). Abre a tela Compartilhar com o fato escolhido.
 - **Imagem de compartilhamento** (`js/compartilhar.js`): desenhada pela interface em 1080×1080 ou 1080×1920, sempre com número, título, nível de confiança (ou "estimativa"/"não documentado"), fonte e endereço; faixa de pixels na cor do nível. Nunca usa foto nem IA.
 - **Vídeo-resumo** (`js/video.js`, padrão em `docs/VIDEOS-COMPARTILHAR.md`): trechos de 5 s no mesmo layout; a troca é feita por pixels nas cores do projeto (verde, azul, lilás, âmbar, verde-água) cobrindo e revelando o texto; barra de progresso em blocos e faixa de pixels viva no pé. Compartilhar tem duas abas: Imagens e Vídeos.
 - **Placar clicável:** cada item muda de fundo no hover (onda suave) e a seta "→" anda 4px.
@@ -142,14 +142,18 @@ Regras:
 - **Entrada da cidade** (`#cidade`, ou endereço sem `#`): "O que você quer saber de {cidade}?", com um cartão por tema aberto e a lista dos que estão na fila.
 - **Tema** (`#tema-<id>`): nomes, grupos e estados vêm de `cidades/<cidade>/temas.json`; os números, de `temas/<id>.json`; as palavras da pergunta, de `js/temas-textos.js`. Estados: "pronto" aparece; "em revisão" aparece só no site local, com aviso; "na fila" é só o nome. No ar, o que não está "pronto" aparece como "na fila", sem número.
 - **Trocar de cidade** mantém o tema, o indicador, o período e a altura da página.
-- **Limpeza urbana** é o tema com abas próprias: Contratos, Empresas, Taxa do lixo, Calculadora, Fatos, O que falta, Pedir, Mapa, Resumo e História. Os endereços antigos (`#dinheiro`, `#empresas`, `#parte-1`…) continuam valendo.
-- **História:** 4 partes, uma por vez (`#parte-1` a `#parte-4`). Setas do teclado também passam.
+- **Todos os temas** (`#cidade`): as mesmas abas dos temas (Resumo, Fatos, O que falta, Pedir, Comparar), somando todos. Cada tema é uma dobra (`js/todos-os-temas.js`).
+- **Limpeza urbana** é o tema com abas próprias: Contratos, Empresas, Taxa do lixo, Calculadora e Mapa. Mapa só aparece quando a cidade tem dado com lugar (coordenada). Os endereços antigos (`#dinheiro`, `#empresas`…) continuam valendo; os da antiga História (`#parte-1` a `#parte-4`) abrem o Resumo.
+- **Todos os indicadores** (`.ind`, `js/partes-tema.js`): uma linha por indicador, com a linha do tempo, o último valor e a mudança de um ano. Verde melhorou, âmbar piorou, cinza quando subir não é bom nem ruim. A cor nunca é a única pista: há seta, texto e legenda. Tocar abre os anos. Nome, apoio e sentido em `js/indicadores.js`.
+- **O que falta** (`.falta-secoes`): uma seção por motivo: sem resposta oficial (`--n1`), dado antigo (`--n2`), ainda não pesquisamos (`--n3`) e cuidado ao ler (`--texto-2`).
+- **Calculadora** (`.calc`, `js/calculadora.js`): abas por assunto à esquerda e o total à direita, com o que entra na conta e o que fica de fora. No celular, o total vem antes dos campos.
+- **Filtro de período:** só em série mensal. Um período só: sem linha, sem setas, com "Único ano disponível". Cidades só se comparam na aba Comparar.
 - **Resumo:** os 4 cartões e o placar "o tamanho das coisas", que antes aparecia em todas as telas.
 - **Mapa › Alagamentos:** Leaflet + OpenStreetMap (carregado só ao abrir a aba). Fundo do mapa em cinza (invertido no tema escuro); pontos nas cores dos tokens; camadas sem dado aparecem como cartão âmbar com a tag do pedido. Dados em `cidades/<cidade>/mapas/alagamentos.json`, gerados por `node app/js/gerar-mapa.mjs <cidade>`.
 - **Comparar cidades:** a cidade principal e no máximo 2 vizinhas, uma coluna e uma cor por cidade (`--cid-1` verde, `--cid-2` azul, `--cid-3` lilás; no claro `#3a7a10`, `#2c5bc0`, `#7b3fc4`). Cada indicador mostra o valor, uma barra **em pixel** (blocos de 10 px com 2 px de folga, como os blocos do Dinheiro) proporcional ao maior da linha e, embaixo, a % em relação à cidade principal (que é a base 100%). Abaixo das barras, um resumo por vizinha em %, com a escala até 200% e a marca de 100% no meio; "não lançado nesta conta" quando o relatório não traz a função. Botão "+ Comparar mais cidades" com a legenda sobre o custo de IA. Dados em `cidades/<cidade>/comparacao.json` (`node app/js/gerar-comparacao.mjs <cidade> <ibge-1> <ibge-2>`), coletados só no fim do processo. O título das colunas (`.cmp__topo`, nome e habitantes) fica preso embaixo do cabeçalho durante a rolagem, alinhado aos valores. A chamada "+ Comparar mais cidades" vem antes da tabela.
 - **Sobre:** vídeo vertical (9:16, altura de 46vh) à esquerda, sem corte; títulos à direita; botão quadrado verde "Faça na sua cidade" colado no canto inferior direito do vídeo, sem margem. "Menos confie em mim" vem depois do vídeo, seguido da ficha da IA usada (`config.ia`).
 - **Faça na sua cidade** (`#replicar`, pelo menu): tutorial de código aberto com instrução pronta para IA; destaque "Funciona com IA gratuita ou paga" e legenda fina sobre os limites maiores dos modelos pagos.
-- **Rodapé:** segurança, os 5 níveis com régua, notas fixas e o link de privacidade.
+- **Rodapé:** o convite "Quer ver os números da sua cidade?" com o botão "Faça na sua cidade" (some na própria tela #replicar) e uma linha: Como conferimos, Fontes, Níveis de confiança, Privacidade e a data dos dados. Os níveis, as notas e a licença ficam na Ajuda e no Sobre.
 - **Páginas avulsas:** `404.html` na raiz (autossuficiente: CSS e JS dentro, funciona em qualquer endereço e no GitHub Pages) e `app/privacidade.html` (mesmo CSS e tema). `index.html` da raiz só leva ao app.
 
 ## Servidor local e publicação

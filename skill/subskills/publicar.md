@@ -14,7 +14,7 @@ Coloca a página no ar ou atualiza a que já está. Só com o pedido da pessoa.
 ## Passos
 1. **Pergunte onde.** GitHub Pages (`https://<usuario>.github.io/<repositorio>/`) ou endereço próprio.
 2. **Temas.** Mostre à pessoa quais estão "pronto" (vão ao ar) e quais estão "em revisão" (aparecem só como "na fila").
-3. **Confira.** `python3 skill/ferramentas/conferir_fontes.py <cidade>`, para a principal e cada vizinha.
+3. **Confira.** `python3 skill/ferramentas/conferir_fontes.py <cidade>`, para a principal e cada vizinha. Repita também `node skill/ferramentas/consultar_cnpj.mjs <cidade>`: a situação de uma empresa muda.
 4. **Gere.** `node publicar.mjs --url <endereço>`. As travas rodam antes; se uma falhar, nada é gerado.
 5. **Mostre.** Com `python3 servidor-local.py`, abra `http://localhost:5240/publicado/`. Espere o ok.
 6. **Envie.**
@@ -23,5 +23,6 @@ Coloca a página no ar ou atualiza a que já está. Só com o pedido da pessoa.
 7. **Abra o endereço** e confira a cidade, a data no rodapé e um número de cada tema.
 
 ## Cuidados
+- Empresa de uma pessoa só (`"tarjar": true`): o programa tira o nome e o CNPJ dos arquivos de `site/` e para se algum texto ainda os citar. No repositório, `cidades/<cidade>/empresas.json` continua com eles: se o repositório for público, não envie esse CNPJ.
 - No fork, o repositório inteiro é público, inclusive os temas em revisão em `cidades/`. A trava vale para a página, não para os arquivos.
 - `site/PUBLICACAO.txt` diz quando e com que dados a página foi gerada.
